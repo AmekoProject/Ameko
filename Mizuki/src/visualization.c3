@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: MPL-2.0
+
+module mizuki::visualization;
+
+import std::math;
+
+<* Size of a color in bytes *>
+const int COLOR_SIZE = 4;
+
+constset Color : uint
+{
+	WAVEFORM          = 0xff3ecf8e,
+	VIDEO_PLAYHEAD    = 0xffffffff,
+	AUDIO_PLAYHEAD    = 0xff29b6f6,
+	QTR_SECONDS       = 0xff4a4a50,
+	SECONDS           = 0xffa0a0a8,
+	EVENT_DEACTIVATED = 0xffa0a0a8,
+	EVENT_ACTIVATED   = 0xffa78bfa,
+	EVENT_SHADE       = 0xffa78bfa,
+	EVENT_START       = 0xffa3e635,
+	EVENT_END         = 0xffa3e635,
+	SYL_TEXT          = 0xffffffff,
+	KF                = 0xffff954b,
+}
+
+enum ViewStyle : CInt
+{
+	WAVEFORM,
+	SPECTRUM,
+}
+
+struct State
+{
+	int bmp_width;
+	int bmp_height;
+	int bmp_mid;
+	int gutter_height;
+	int gutter_half;
+	int gutter_quarter;
+	int wfv_height;
+	int wfv_mid;
+	long start_ms;
+	long end_ms;
+	long visible_duration_ms;
+	sz effective_array_len;
+	double ms_per_pixel;
+}
+
+fn void render_events_view(
+	GlobalContext* g_ctx,
+	Bitmap* bmp,
+	double ms_per_pixel,
+	double amplitude_scale,
+	long start_ms,
+	long video_playhead_ms,
+	long audio_playhead_ms,
+	ViewStyle style,
+	long[] event_bounds,
+	CInt event_bounds_len,
+	CInt selected_event_idx
+)
+{
+	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
+	if (!g_ctx.ffms.has_audio) return;
+
+	short[] audio   = g_ctx.buffers.audio_buffer;
+	bool is_stereo  = g_ctx.ffms.channel_count == 2;
+	int sample_rate = g_ctx.ffms.sample_rate;
+	if (audio.ptr == null || sample_rate == 0) return;
+
+	sz effective_array_len = is_stereo ? audio.len / 2 : audio.len;
+	State view = prepare_state(
+		bmp,
+		ms_per_pixel,
+		start_ms,
+		effective_array_len,
+		sample_rate,
+	);
+
+	int total_bytes = bmp.height * bmp.pitch;
+
+	// Clear the bitmap
+	mem::set(bmp.data, 0, total_bytes);
+
+	// Draw selection shading behind everything else
+	if ((event_bounds_len & 1) == 0 && selected_event_idx < (event_bounds_len / 2))
+	{
+		draw_selection_shading(
+			bmp,
+			view,
+			event_bounds[selected_event_idx * 2],
+			event_bounds[selected_event_idx * 2 + 1]
+		);
+	}
+
+	// Draw hashes for seconds and quarter-seconds
+}
+
+<*
+ Draw halftone shading behind a selection
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param start_ms : `time the selection starts at`
+ @param end_ms : `time the selection ends at`
+*>
+fn void draw_selection_shading(Bitmap* bmp, State view, long start_ms, long end_ms)
+{
+	if (end_ms <= start_ms) return;
+	if (end_ms < view.start_ms || start_ms > view.end_ms) return;
+
+	double start_diff = (double)(start_ms - view.start_ms);
+	double end_diff   = (double)(end_ms - view.start_ms);
+
+	int left  = (int)math::max(0.0, start_diff / view.ms_per_pixel + 1);
+	int right = (int)math::min((double)view.bmp_width, end_diff / view.ms_per_pixel);
+	if (right <= left) return;
+
+	int top    = view.gutter_half;
+	int bottom = view.bmp_height > view.gutter_half ? view.bmp_height - view.gutter_half : view.bmp_height;
+	if (bottom <= top) return;
+
+	const int CELL_SIZE = 4;
+	for (int y = top; y < bottom; y++)
+	{
+		int dot_y = y % CELL_SIZE;
+		if (dot_y < 1 || dot_y > 2) continue;
+
+		int cell_y    = y / CELL_SIZE;
+		char* row_ptr = bmp.data + (y * bmp.pitch);
+
+		for (int x = left; x < right; x++)
+		{
+			int dot_x = x % CELL_SIZE;
+			if (dot_x < 1 || dot_x > 2) continue;
+
+			int cell_x = x / CELL_SIZE;
+			if (((cell_x + cell_y) & 1) != 0) continue;
+
+			uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
+			*px = (uint)Color.EVENT_SHADE;
+		}
+	}
+}
+
+<*
+ Prepare the visualization state
+ @param bmp : `the bitmap in use`
+ @param ms_per_pixel : `horizontal scale factor`
+ @param start_ms : `time at x=0`
+ @param effective_array_len : `effective length of the array when considering channel count`
+ @param sample_rate : `sample rate of the audio`
+ @return `constructed struct`
+*>
+fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effective_array_len, int sample_rate)
+{
+	int gutter_height = bmp.height >= 128 ? 26 : bmp.height >= 64 ? 18 : 0;
+	int wfv_height    = bmp.height - (gutter_height * 2);
+
+	long total_duration_ms   = (long)(effective_array_len * 1000.0 / sample_rate);
+	long visible_duration_ms = (long)(bmp.width * ms_per_pixel);
+
+	// Clamp the starting position when at the edges of the file
+	if (total_duration_ms > visible_duration_ms)
+	{
+		long max_start_ms = total_duration_ms - visible_duration_ms;
+		if (start_ms > max_start_ms) start_ms = max_start_ms;
+		start_ms = math::max(0L, start_ms);
+	}
+	else
+	{
+		start_ms = 0;
+	}
+
+	return (State) {
+		.bmp_width = bmp.width,
+		.bmp_height = bmp.height,
+		.bmp_mid = bmp.height / 2,
+		.gutter_height = gutter_height,
+		.gutter_half = gutter_height / 2,
+		.gutter_quarter = gutter_height / 4,
+		.wfv_height = wfv_height,
+		.wfv_mid = wfv_height / 2,
+		.start_ms = start_ms,
+		.end_ms = start_ms + visible_duration_ms,
+		.visible_duration_ms = visible_duration_ms,
+		.effective_array_len = effective_array_len,
+		.ms_per_pixel = ms_per_pixel,
+	};
+}
