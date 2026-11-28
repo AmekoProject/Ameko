@@ -83,7 +83,7 @@ public partial class Event(int id) : BindableBase, IEntry
         set
         {
             if (value is not null)
-                SetProperty(ref _style, value);
+                SetProperty(ref _style, value.Replace(',', ';'));
         }
     }
 
@@ -93,7 +93,7 @@ public partial class Event(int id) : BindableBase, IEntry
     public string Actor
     {
         get => _actor;
-        set => SetProperty(ref _actor, value);
+        set => SetProperty(ref _actor, value.Replace(',', ';'));
     }
 
     /// <summary>
@@ -111,7 +111,7 @@ public partial class Event(int id) : BindableBase, IEntry
     public string Effect
     {
         get => _effect;
-        set => SetProperty(ref _effect, value);
+        set => SetProperty(ref _effect, value.Replace(',', ';'));
     }
 
     /// <summary>
