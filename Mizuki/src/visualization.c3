@@ -30,6 +30,12 @@ enum ViewStyle : CInt
 	SPECTRUM,
 }
 
+enum Playhead
+{
+	VIDEO,
+	AUDIO
+}
+
 struct State
 {
 	int bmp_width;
@@ -114,6 +120,12 @@ fn void render_events_view(
 
 	// Draw event bounds over the spectrum
 	draw_event_bounds(bmp, view, event_bounds, event_bounds_len, selected_event_idx);
+
+	// Draw playheads
+	draw_playhead(bmp, view, video_playhead_ms, Playhead.VIDEO);
+
+	if (audio_playhead_ms < 0) return; // -1 hides audio playhead
+	draw_playhead(bmp, view, audio_playhead_ms, Playhead.AUDIO);
 }
 
 <*
@@ -302,6 +314,24 @@ fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_
 	// Draw the border
 	draw_line_h(bmp, view.gutter_half, start_x, end_x, bord_color);
 	draw_line_h(bmp, view.bmp_height - view.gutter_half, start_x, end_x, bord_color);
+}
+
+<*
+ Draw a playhead indicating the current video/audio time
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param ms : `timestamp to draw at`
+ @param type : `type of playhead`
+*>
+fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type)
+{
+	if (ms < view.start_ms || ms > view.end_ms) return;
+
+	long delta = ms - view.start_ms;
+	int x = (int)(delta / view.ms_per_pixel);
+	
+	Color color = type == Playhead.VIDEO ? Color.VIDEO_PLAYHEAD : Color.AUDIO_PLAYHEAD;
+	draw_line_v(bmp, x, 0, view.bmp_height, color);
 }
 
 <*
