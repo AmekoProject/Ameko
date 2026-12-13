@@ -200,12 +200,12 @@ fn void? load_video(
 		List{long} kf_timecodes;
 		List{long} kf_midcodes;
 		List{long} intervals;
-		keyframes.init(mem);
-		timecodes.init(mem);
-		midcodes.init(mem);
-		kf_timecodes.init(mem);
-		kf_midcodes.init(mem);
-		intervals.init(mem);
+		keyframes.init(tmem);
+		timecodes.init(tmem);
+		midcodes.init(tmem);
+		kf_timecodes.init(tmem);
+		kf_midcodes.init(tmem);
+		intervals.init(tmem);
 
 		for (CInt frame_number = 0; frame_number < props.frame_count; frame_number++)
 		{
@@ -312,7 +312,7 @@ fn void? load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 
 		@pool()
 		{
-			track_number = tracks.keys(mem)[0];
+			track_number = tracks.keys(tmem)[0];
 		};
 	}
 
