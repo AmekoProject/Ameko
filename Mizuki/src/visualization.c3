@@ -21,7 +21,7 @@ constset Color : uint
 	EVENT_START       = 0xffa3e635,
 	EVENT_END         = 0xffa3e635,
 	SYL_TEXT          = 0xffffffff,
-	KF                = 0xffff954b,
+	KEYFRAME          = 0xffff954b,
 }
 
 enum ViewStyle : CInt
@@ -56,7 +56,7 @@ fn void render_events_view(
 	long video_playhead_ms,
 	long audio_playhead_ms,
 	ViewStyle style,
-	long[] event_bounds,
+	long* event_bounds,
 	CInt event_bounds_len,
 	CInt selected_event_idx
 )
@@ -96,6 +96,17 @@ fn void render_events_view(
 
 	// Draw hashes for seconds and quarter-seconds
 	draw_time_scale(bmp, view);
+
+	// Draw keyframes
+	if (g_ctx.ffms.kf_timecodes)
+	{
+		draw_keyframes(bmp, view, g_ctx.ffms.kf_timecodes);
+	}
+
+	// TODO: Draw spectrum
+
+	// Draw event bounds over the spectrum
+	draw_event_bounds(bmp, view, event_bounds, event_bounds_len, selected_event_idx);
 }
 
 <*
@@ -167,8 +178,8 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 		int x = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line(bmp, x, view.gutter_half, view.gutter_height, Color.SECONDS);
-		draw_line(bmp, x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
+		draw_line_v(bmp, x, view.gutter_half, view.gutter_height, Color.SECONDS);
+		draw_line_v(bmp, x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
 
 		if (can_draw_labels)
 		{
@@ -186,14 +197,104 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 		int x = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line(bmp, x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
-		draw_line(bmp, x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
+		draw_line_v(bmp, x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
+		draw_line_v(bmp, x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
 
 		if (can_draw_qlabels)
 		{
 			// TODO: draw labels
 		}
 	}
+}
+
+<*
+ Draw keyframe indicators
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param timecodes : `array of keyframe timecodes`
+*>
+fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes)
+{
+	foreach (long t : timecodes)
+	{
+		if (t < view.start_ms || t > view.end_ms) continue;
+
+		long delta = t - view.start_ms;
+		int x = (int)(delta / view.ms_per_pixel);
+		if (x < 0 || x > view.bmp_width) continue;
+
+		draw_line_v(bmp, x, 0, view.bmp_height, Color.KEYFRAME);
+	}
+}
+
+<*
+ Draw bounding boxes around all events
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param timecodes : `pointer to an array of start/end timecodes`
+ @param timecodes_len : `length of the array`
+ @param selected_idx : `index of the selected event`
+*>
+fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, CInt timecodes_len, CInt selected_idx)
+{
+	if ((timecodes_len & 1) != 0 || selected_idx >= timecodes_len / 2) return;
+
+	CInt selected_pair_idx = selected_idx * 2;
+
+	for (int i = 0; i < timecodes_len; i += 2)
+	{
+		if (i == selected_pair_idx) continue;
+		draw_event_bound(bmp, view, timecodes[i], timecodes[i + 1], false);
+	}
+
+	draw_event_bound(bmp, view, timecodes[selected_pair_idx], timecodes[selected_pair_idx + 1], true);
+}
+
+<*
+ Draw a bounding box around a single event
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param start : `start time of the event`
+ @param end : `end time of the event`
+ @param is_active : `if the event is active`
+*>
+fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_active)
+{
+	if (end < start) return;
+	if (end < view.start_ms || start > view.end_ms) return;
+
+	Color start_color = is_active ? Color.EVENT_START : Color.EVENT_DEACTIVATED;
+	Color end_color = is_active ? Color.EVENT_END : Color.EVENT_DEACTIVATED;
+	Color bord_color = is_active ? Color.EVENT_ACTIVATED : Color.EVENT_DEACTIVATED;
+	
+	int start_x = (int)((double)(start - view.start_ms) / view.ms_per_pixel) + 1; // Place adjacent event bounds next to each other
+	int end_x = (int)((double)(end - view.start_ms) / view.ms_per_pixel);
+	
+	// Draw the starting post
+	if (start_x >= 0)
+	{
+		draw_line_v(bmp, start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
+	}
+	// If we can, make the post thicker
+	if (++start_x >= 0 && start_x < view.bmp_width && start_x < end_x)
+	{
+		draw_line_v(bmp, start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
+	}
+
+	// Draw the ending post
+	if (end_x < view.bmp_width)
+	{
+		draw_line_v(bmp, end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
+	}
+	// If we can, make the post thicker
+	if (--end_x >= 0 && end_x > start_x)
+	{
+		draw_line_v(bmp, end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
+	}
+
+	// Draw the border
+	draw_line_h(bmp, view.gutter_half, start_x, end_x, bord_color);
+	draw_line_h(bmp, view.bmp_height - view.gutter_half, start_x, end_x, bord_color);
 }
 
 <*
@@ -250,16 +351,41 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
  @param y2 : `y-coordinate to end the line at (inclusive)`
  @param color : `color to make the line`
 *>
-fn void draw_line(Bitmap* bmp, int x, int y1, int y2, Color color)
+fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color)
 {
-	if (x >= bmp.width) return;
+	if (x < 0 || x >= bmp.width) return;
 	if (y1 > y2) @swap(y1, y2);
 	if (y1 >= bmp.height) return;
+	if (y1 < 0) y1 = 0;
 	if (y2 >= bmp.height) y2 = bmp.height - 1;
 
 	for (int y = y1; y <= y2; y++)
 	{
 		char* row_ptr = bmp.data + (y * bmp.pitch);
+		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
+		*px = (uint)color;
+	}
+}
+
+<*
+ Draw a 1-pixel tall horizontal line
+ @param bmp : `bitmap to draw on`
+ @param y : `y-coordinate to draw the line at`
+ @param x1 : `x-coordinate to start the line at`
+ @param x2 : `x-coordinate to end the line at (inclusive)`
+ @param color : `color to make the line`
+*>
+fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color)
+{
+	if (y < 0 || y >= bmp.height) return;
+	if (x1 > x2) @swap(x1, x2);
+	if (x1 >= bmp.width) return;
+	if (x1 < 0) x1 = 0;
+	if (x2 >= bmp.width) x2 = bmp.width - 1;
+
+	char* row_ptr = bmp.data + (y * bmp.pitch);
+	for (int x = x1; x <= x2; x++)
+	{
 		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
 		*px = (uint)color;
 	}
