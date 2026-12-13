@@ -103,7 +103,14 @@ fn void render_events_view(
 		draw_keyframes(bmp, view, g_ctx.ffms.kf_timecodes);
 	}
 
-	// TODO: Draw spectrum
+	// Draw the audio spectrum
+	switch (style)
+	{
+		case WAVEFORM:
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, amplitude_scale);
+		case SPECTRUM:
+			break;
+	}
 
 	// Draw event bounds over the spectrum
 	draw_event_bounds(bmp, view, event_bounds, event_bounds_len, selected_event_idx);
@@ -341,6 +348,62 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
 		.effective_array_len = effective_array_len,
 		.ms_per_pixel = ms_per_pixel,
 	};
+}
+
+<*
+ Draw the waveform audio visualization
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param audio : `audio data`
+ @param is_stereo : `if the audio is stereo`
+ @param sample_rate : `sample rate of the audio`
+ @param amplitude_scale : `vertical scale factor`
+*>
+fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale)
+{
+	for (int x = 0; x < bmp.width; x++)
+	{
+		double t0 = (double)view.start_ms + (double)x * view.ms_per_pixel;
+		double t1 = (double)view.start_ms + (double)(x + 1) * view.ms_per_pixel;
+
+		sz s0 = (sz)math::floor(t0 * sample_rate / 1000.0);
+		sz s1 = (sz)math::floor(t1 * sample_rate / 1000.0);
+		s1 = math::min(math::max(s1, s0 + 1), view.effective_array_len); // Ensure at least 1 sample
+
+		if (s0 >= view.effective_array_len) break;
+
+		int peak_min = 0;
+		int peak_max = 0;
+
+		if (is_stereo)
+		{
+			for (sz i = s0; i < s1; i++)
+			{
+				short left = audio[2 * i];
+				short right = audio[2 * i + 1];
+				int mono = ((int)left + (int)right) >> 1;
+
+				if (mono > peak_max) peak_max = mono;
+				if (mono < peak_min) peak_min = mono;
+			}
+		}
+		else
+		{
+			for (sz i = s0; i < s1; i++)
+			{
+				int mono = (int)audio[i];
+
+				if (mono > peak_max) peak_max = mono;
+				if (mono < peak_min) peak_min = mono;
+			}
+		}
+
+		int mid = view.wfv_mid;
+		int min_y = (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
+		int max_y = (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
+		
+		draw_line_v(bmp, x, min_y, max_y, Color.WAVEFORM);
+	}
 }
 
 <*
