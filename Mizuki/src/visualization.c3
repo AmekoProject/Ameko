@@ -3,6 +3,7 @@
 module mizuki::visualization;
 
 import std::math;
+import tekuplus;
 
 <* Size of a color in bytes *>
 const int COLOR_SIZE = 4;
@@ -94,6 +95,7 @@ fn void render_events_view(
 	}
 
 	// Draw hashes for seconds and quarter-seconds
+	draw_time_scale(bmp, view);
 }
 
 <*
@@ -143,6 +145,58 @@ fn void draw_selection_shading(Bitmap* bmp, State view, long start_ms, long end_
 }
 
 <*
+ Draw hashes and labels indicating seconds and quarter-seconds in the gutter
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+*>
+fn void draw_time_scale(Bitmap* bmp, State view)
+{
+	double pixels_per_sec = 1000.0 / view.ms_per_pixel;
+	if (pixels_per_sec < 5.0) return;
+
+	bool can_draw_qsecs = pixels_per_sec > 50.0;
+	bool can_draw_labels = view.gutter_half >= (int)tekuplus::GLYPH_HEIGHT;
+	bool can_draw_qlabels = can_draw_labels && pixels_per_sec > 115.0;
+	
+	// TODO: char[16] label_buffer = {};
+
+	double t = math::ceil(view.start_ms / 1000.0) * 1000.0;
+	for (; t <= view.end_ms; t += 1000.0)
+	{
+		double delta = t - view.start_ms;
+		int x = (int)(delta / view.ms_per_pixel);
+		if (x < 0 || x > view.bmp_width) continue;
+
+		draw_line(bmp, x, view.gutter_half, view.gutter_height, Color.SECONDS);
+		draw_line(bmp, x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
+
+		if (can_draw_labels)
+		{
+			// TODO: draw labels
+		}
+	}
+
+	if (!can_draw_qsecs) return;
+
+	t = math::ceil(view.start_ms / 250.0) * 250.0;
+	for (; t <= view.end_ms; t += 250.0)
+	{
+		if ((t % 1000.0) == 0) continue;
+		double delta = t - view.start_ms;
+		int x = (int)(delta / view.ms_per_pixel);
+		if (x < 0 || x > view.bmp_width) continue;
+
+		draw_line(bmp, x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
+		draw_line(bmp, x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
+
+		if (can_draw_qlabels)
+		{
+			// TODO: draw labels
+		}
+	}
+}
+
+<*
  Prepare the visualization state
  @param bmp : `the bitmap in use`
  @param ms_per_pixel : `horizontal scale factor`
@@ -186,4 +240,27 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
 		.effective_array_len = effective_array_len,
 		.ms_per_pixel = ms_per_pixel,
 	};
+}
+
+<*
+ Draw a 1-pixel wide vertical line
+ @param bmp : `bitmap to draw on`
+ @param x : `x-coordinate to draw the line at`
+ @param y1 : `y-coordinate to start the line at`
+ @param y2 : `y-coordinate to end the line at (inclusive)`
+ @param color : `color to make the line`
+*>
+fn void draw_line(Bitmap* bmp, int x, int y1, int y2, Color color)
+{
+	if (x >= bmp.width) return;
+	if (y1 > y2) @swap(y1, y2);
+	if (y1 >= bmp.height) return;
+	if (y2 >= bmp.height) y2 = bmp.height - 1;
+
+	for (int y = y1; y <= y2; y++)
+	{
+		char* row_ptr = bmp.data + (y * bmp.pitch);
+		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
+		*px = (uint)color;
+	}
 }
