@@ -71,7 +71,7 @@ fn void? load_video(
 {
 	FfmsContext* ctx = &g_ctx.ffms;
 	Index* index     = ctx.index;
-	Indexer* indexer = ffms::create_indexer(file_name, null); // TODO: error info
+	Indexer* indexer = ffms::create_indexer(file_name, &error_info);
 
 	if (indexer == null)
 	{

@@ -97,7 +97,7 @@ fn void clean_up(GlobalContext* g_ctx)
  @param out : `destination frame`
  @require timestamp >= 0 : `timestamp cannot be negative`
 *>
-fn void? fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
+fn void fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
 {
 	LibassContext* ctx = &g_ctx.libass;
 	sz buffer_size     = (sz)(out.pitch * out.height);
@@ -147,6 +147,7 @@ fn void? fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
 		}
 		img = img.next;
 	}
+	out.is_valid = true;
 }
 
 <*

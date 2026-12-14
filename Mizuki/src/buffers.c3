@@ -9,19 +9,19 @@ import mizuki::ffms;
 import c;
 
 <*
-Initialize the buffer ring
-@param g_ctx : `context to initialize buffers for`
-@param buffer_count : `number of buffers to start with`
-@param max_cache_size_mb : `maximum cache size in megabytes`
-@param width : `width of the frame in pixels`
-@param height : `height of the frame in pixels`
-@param pitch : `frame pitch`
+ Initialize the buffer ring
+ @param g_ctx : `context to initialize buffers for`
+ @param buffer_count : `number of buffers to start with`
+ @param max_cache_size_mb : `maximum cache size in megabytes`
+ @param width : `width of the frame in pixels`
+ @param height : `height of the frame in pixels`
+ @param pitch : `frame pitch`
 
-@require pitch > 0 : `frame must have a non-zero pitch`
-@require width > 0, height > 0 : `frame must have a non-zero size`
-@require buffer_count > 0 : `must have at least 1 initial buffer`
-@require max_cache_size_mb >= width * pitch * buffer_count : `max cache size must be big enough to store the initial buffers`
-@ensure g_ctx.buffers.frame_buffers.size == buffer_count : `failed to initialize buffer ring`
+ @require pitch > 0 : `frame must have a non-zero pitch`
+ @require width > 0, height > 0 : `frame must have a non-zero size`
+ @require buffer_count > 0 : `must have at least 1 initial buffer`
+ @require max_cache_size_mb >= width * pitch * buffer_count : `max cache size must be big enough to store the initial buffers`
+ @ensure g_ctx.buffers.frame_buffers.size == buffer_count : `failed to initialize buffer ring`
 *>
 fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache_size_mb, int width, int height, int pitch)
 {
@@ -35,9 +35,9 @@ fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache
 }
 
 <*
-Initialize the audio buffer
-@param g_ctx : `context to initialize buffer for`
-@require g_ctx.ffms.has_audio : `file must have audio`
+ Initialize the audio buffer
+ @param g_ctx : `context to initialize buffer for`
+ @require g_ctx.ffms.has_audio : `file must have audio`
 *>
 fn void init_audio_buffer(GlobalContext* g_ctx)
 {
@@ -48,7 +48,7 @@ fn void init_audio_buffer(GlobalContext* g_ctx)
 	short[] buffer_data = mem::alloc_array(short, total_samples);
 	ctx.audio_buffer = buffer_data;
 
-	ctx.audio_frame = mem::new(AudioFrame, (AudioFrame) {
+	ctx.audio_frame = mem::new(AudioFrame, (AudioFrame){
 		.data = ctx.audio_buffer.ptr,
 		.length = total_samples,
 		.channel_count = ffms_ctx.channel_count,
@@ -60,8 +60,8 @@ fn void init_audio_buffer(GlobalContext* g_ctx)
 }
 
 <*
-Free the audio buffer. Used to facilitate audio track switching
-@param g_ctx : `context to free the buffer in`
+ Free the audio buffer. Used to facilitate audio track switching
+ @param g_ctx : `context to free the buffer in`
 *>
 fn void free_audio_buffer(GlobalContext* g_ctx)
 {
@@ -72,8 +72,8 @@ fn void free_audio_buffer(GlobalContext* g_ctx)
 }
 
 <*
-Initialize the visualization buffer
-@param g_ctx : `context to initialize buffers for`
+ Initialize the visualization buffer
+ @param g_ctx : `context to initialize buffers for`
 *>
 fn void init_visualization_buffers(GlobalContext* g_ctx)
 {
@@ -96,7 +96,8 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 				// The frame is modifiable
 				if (buffer.ref_count == 0)
 				{
-					// TODO: libass get frame
+					// We're good to go
+					libass::fetch_frame(g_ctx, timestamp, buffer.subtitle_frame);
 				}
 				else
 				{
@@ -104,7 +105,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 					continue;
 				}
 			}
-			
+
 			// Move buffer to the front of the list
 			if (idx != 0)
 			{
@@ -114,16 +115,65 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 			return buffer;
 		}
 	}
-	// TODO
-	return null;
+
+	// The frame was not cached, so we need to find an invalidated buffer
+	// (or create a new one if there's space in the cache)
+	FrameGroup* result = null;
+
+	// There's space, so we can allocate a new buffer
+	if (ctx.total_size < ctx.max_size)
+	{
+		FrameGroup* reference = buffers.get(0);  // Clone geometry from the first buffer
+		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
+		buffers.push_front(result);
+		ctx.total_size += (long)(result.video_frame.height * result.video_frame.pitch) * 2;
+	}
+
+	// The cache is full, search for a free buffer
+	if (result == null)
+	{
+		for (sz idx = buffers.len() - 1; idx >= 0; idx--)
+		{
+			FrameGroup* buffer = buffers.get(idx);
+			if (buffer.ref_count > 0) continue;
+
+			// Move buffer to the front of the list
+			if (idx != 0)
+			{
+				buffers.remove_at(idx);
+				buffers.push_front(buffer);
+			}
+			invalidate_video_frame(buffer);
+			result = buffer;
+			break;
+		}
+	}
+
+	// Fallback scenario - cache is full and no buffers are free
+	if (result == null)
+	{
+		// TODO: warn
+		FrameGroup* reference = buffers.get(0);  // Clone geometry from the first buffer
+		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
+		buffers.push_front(result);
+		ctx.total_size += (long)(result.video_frame.height * result.video_frame.pitch) * 2;
+	}
+
+	// Populate the frame
+	if (catch ffms_err = ffms::fetch_frame(g_ctx, frame_number, result.video_frame))
+	{
+		return null; // TODO
+	}
+	libass::fetch_frame(g_ctx, timestamp, result.subtitle_frame);
+	return result;
 }
 
 <*
-Allocates a new video frame group on the heap
-@param width : `width of the frame in pixels`
-@param height : `height of the frame in pixels`
-@param pitch : `frame pitch`
-@return `pointer to the created frame group`
+ Allocates a new video frame group on the heap
+ @param width : `width of the frame in pixels`
+ @param height : `height of the frame in pixels`
+ @param pitch : `frame pitch`
+ @return `pointer to the created frame group`
 *>
 fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 {
@@ -131,7 +181,7 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 	char[] vid_pixel_buffer = mem::alloc_array(char, total_bytes);
 	char[] sub_pixel_buffer = mem::alloc_array(char, total_bytes);
 
-	VideoFrame* vid_frame = mem::new(VideoFrame, (VideoFrame) {
+	VideoFrame* vid_frame = mem::new(VideoFrame, (VideoFrame){
 		.frame_number = -1,
 		.timestamp = 0,
 		.width = width,
@@ -142,7 +192,7 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 		.is_valid = false,
 	});
 
-	SubtitleFrame* sub_frame = mem::new(SubtitleFrame, (SubtitleFrame) {
+	SubtitleFrame* sub_frame = mem::new(SubtitleFrame, (SubtitleFrame){
 		.hash = 0,
 		.timestamp = 0,
 		.width = width,
@@ -153,11 +203,21 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 		.is_valid = false,
 	});
 
-	FrameGroup* group = mem::new(FrameGroup, (FrameGroup) {
+	FrameGroup* group = mem::new(FrameGroup, (FrameGroup){
 		.video_frame = vid_frame,
 		.subtitle_frame = sub_frame,
 		.ref_count = 0,
 	});
 
 	return group;
+}
+
+<*
+ Mark a frame as invalid so it can be reused
+*>
+fn void invalidate_video_frame(FrameGroup* frame)
+{
+	frame.video_frame.is_valid = false;
+	frame.subtitle_frame.is_valid = false;
+	frame.ref_count = 0;
 }
