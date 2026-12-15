@@ -6,7 +6,10 @@ import std::collections;
 import std::math;
 import mizuki::libass;
 import mizuki::ffms;
+import mizuki::visualization;
 import c;
+
+const int MAX_VIZ_BUFFERS = 16;
 
 <*
  Initialize the buffer ring
@@ -32,6 +35,21 @@ fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache
 	{
 		ctx.frame_buffers.push(allocate_video_frame(width, height, pitch));
 	}
+}
+
+<*
+ Free the buffer ring
+ @param g_ctx : `context to free buffers for`
+*>
+fn void free_video_buffers(GlobalContext* g_ctx)
+{
+	BuffersContext* ctx = &g_ctx.buffers;
+	foreach (FrameGroup* buffer : ctx.frame_buffers)
+	{
+		free_video_frame(buffer);
+	}
+	ctx.frame_buffers.clear();
+	ctx.frame_buffers.free();
 }
 
 <*
@@ -67,12 +85,19 @@ fn void free_audio_buffer(GlobalContext* g_ctx)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
 
-	if (ctx.audio_frame) mem::free(ctx.audio_frame);
-	if (ctx.audio_buffer) mem::free(ctx.audio_buffer);
+	if (ctx.audio_frame)
+	{
+		mem::free(ctx.audio_frame.data);
+		mem::free(ctx.audio_frame);
+	}
+	if (ctx.audio_buffer)
+	{
+		mem::free(ctx.audio_buffer);
+	}
 }
 
 <*
- Initialize the visualization buffer
+ Initialize the visualization buffers
  @param g_ctx : `context to initialize buffers for`
 *>
 fn void init_visualization_buffers(GlobalContext* g_ctx)
@@ -81,6 +106,30 @@ fn void init_visualization_buffers(GlobalContext* g_ctx)
 	ctx.viz_buffers.init(mem);
 }
 
+<*
+ Free the visualization buffers
+ @param g_ctx : `context to initialize buffers for`
+*>
+fn void free_visualization_buffers(GlobalContext* g_ctx)
+{
+	BuffersContext* ctx = &g_ctx.buffers;
+
+	foreach (Bitmap* buffer : ctx.viz_buffers)
+	{
+		free_visualization_frame(buffer);
+	}
+
+	ctx.viz_buffers.clear();
+	ctx.viz_buffers.free();
+}
+
+<*
+ Proc a video frame
+ @param g_ctx : `context in use`
+ @param frame_number : `frame number to fetch`
+ @param timestamp : `timestamp of the frame to fetch`
+ @return `pointer to the frame group`
+*>
 fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long timestamp)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
@@ -162,9 +211,56 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	// Populate the frame
 	if (catch ffms_err = ffms::fetch_frame(g_ctx, frame_number, result.video_frame))
 	{
-		return null; // TODO
+		return null;  // TODO
 	}
 	libass::fetch_frame(g_ctx, timestamp, result.subtitle_frame);
+	return result;
+}
+
+<*
+ Proc an events-view visualization frame
+ @param g_ctx : `context to use`
+ @param ms_per_pixel : `number of milliseconds per pixel (horizontal scale)`
+ @param amplitude_scale : `amplitude scale (vertical scale)`
+ @param start_ms : `start position of the view (x=0) in milliseconds`
+ @param video_playhead_ms : `current video position in milliseconds`
+ @param audio_playhead_ms : `current audio position in milliseconds (negative to hide)`
+ @param style : `visualization style`
+ @param event_bounds : `array of event bounds in milliseconds`
+ @param event_bounds_len : `length of the event bounds array`
+ @param selected_event_idx : `index of the selected event`
+ @return `pointer to the rendered frame`
+*>
+fn Bitmap* proc_visualization_frame_events_view(
+	GlobalContext* g_ctx,
+	int width,
+	int height,
+	double ms_per_pixel,
+	double amplitude_scale,
+	long start_ms,
+	long video_playhead_ms,
+	long audio_playhead_ms,
+	ViewStyle style,
+	long* event_bounds,
+	int event_bounds_len,
+	int selected_event_idx
+)
+{
+	BuffersContext* ctx = &g_ctx.buffers;
+	Bitmap* result = get_or_create_visualization_frame(ctx, width, height);
+	visualization::render_events_view(
+		g_ctx,
+		result,
+		ms_per_pixel,
+		amplitude_scale,
+		start_ms,
+		video_playhead_ms,
+		audio_playhead_ms,
+		style,
+		event_bounds,
+		event_bounds_len,
+		selected_event_idx
+	);
 	return result;
 }
 
@@ -213,6 +309,20 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 }
 
 <*
+ Free a video frame
+ @param group : `frame group to free`
+*>
+fn void free_video_frame(FrameGroup* group)
+{
+	if (group == null) return;
+	mem::free(group.video_frame.data);
+	mem::free(group.subtitle_frame.data);
+	mem::free(group.video_frame);
+	mem::free(group.subtitle_frame);
+	mem::free(group);
+}
+
+<*
  Mark a frame as invalid so it can be reused
 *>
 fn void invalidate_video_frame(FrameGroup* frame)
@@ -220,4 +330,92 @@ fn void invalidate_video_frame(FrameGroup* frame)
 	frame.video_frame.is_valid = false;
 	frame.subtitle_frame.is_valid = false;
 	frame.ref_count = 0;
+}
+
+<*
+ Allocate a visualization frame
+ @param width : `width of the frame in pixels`
+ @param height : `height of the frame in pixels`
+ @return `pointer to the created frame`
+*>
+fn Bitmap* allocate_visualization_frame(int width, int height)
+{
+	int pitch = width * 4;  // BGRA
+	sz total_bytes = (sz)(height * pitch);
+
+	char[] buffer = mem::alloc_array(char, total_bytes);
+
+	Bitmap* frame = mem::new(Bitmap, (Bitmap){
+		.width = width,
+		.height = height,
+		.pitch = pitch,
+		.capacity = total_bytes,
+		.data = buffer.ptr,
+		.ref_count = 0,
+	});
+
+	return frame;
+}
+
+<*
+ Free a visualization buffer
+ @param buffer : `buffer to free`
+*>
+fn void free_visualization_frame(Bitmap* buffer)
+{
+	mem::free(buffer.data);
+	mem::free(buffer);
+}
+
+<*
+ Get or create a visualization frame with the given size
+ @param ctx : `buffers context`
+ @param width : `width of the buffer in pixels`
+ @param height : `height of the buffer in pixels`
+ @return `pointer to the buffer`
+*>
+fn Bitmap* get_or_create_visualization_frame(BuffersContext* ctx, int width, int height)
+{
+	List{Bitmap*} buffers = ctx.viz_buffers;
+
+	// If there's room to add a new buffer, do that
+	if (buffers.len() < MAX_VIZ_BUFFERS)
+	{
+		Bitmap* new_buffer = allocate_visualization_frame(width, height);
+		buffers.push_front(new_buffer);
+		return new_buffer;
+	}
+
+	// Try to find a usable buffer, starting at the end
+	for (sz idx = buffers.len() - 1; idx >= 0; idx--)
+	{
+		Bitmap* buffer = buffers.get(idx);
+		if (buffer.ref_count > 0) continue;
+
+		// Correct size, re-use the buffer
+		if (buffer.width == width && buffer.height == height)
+		{
+			// Move to the front of the list
+			if (idx != 0)
+			{
+				buffers.remove_at(idx);
+				buffers.push_front(buffer);
+			}
+			return buffer;
+		}
+
+		// Wrong size, remove and create a new one with the correct size
+		buffers.remove_at(idx);
+		free_visualization_frame(buffer);
+
+		buffer = allocate_visualization_frame(width, height);
+		buffers.push_front(buffer);
+		return buffer;
+	}
+
+	// No room and no free buffers - make a new one but this scenario is Not Good!!
+	// TODO: warn
+	Bitmap* new_buffer = allocate_visualization_frame(width, height);
+	buffers.push_front(new_buffer);
+	return new_buffer;
 }

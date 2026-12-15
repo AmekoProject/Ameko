@@ -24,7 +24,7 @@ constset Color : uint
 	KEYFRAME          = 0xffff954b,
 }
 
-enum ViewStyle : CInt
+enum ViewStyle : int
 {
 	WAVEFORM,
 	SPECTRUM,
@@ -53,6 +53,20 @@ struct State
 	double ms_per_pixel;
 }
 
+<*
+ Render the events view
+ @param g_ctx : `context to use`
+ @param bmp : `bitmap to draw on`
+ @param ms_per_pixel : `number of milliseconds per pixel (horizontal scale)`
+ @param amplitude_scale : `amplitude scale (vertical scale)`
+ @param start_ms : `start position of the view (x=0) in milliseconds`
+ @param video_playhead_ms : `current video position in milliseconds`
+ @param audio_playhead_ms : `current audio position in milliseconds (negative to hide)`
+ @param style : `visualization style`
+ @param event_bounds : `array of event bounds in milliseconds`
+ @param event_bounds_len : `length of the event bounds array`
+ @param selected_event_idx : `index of the selected event`
+*>
 fn void render_events_view(
 	GlobalContext* g_ctx,
 	Bitmap* bmp,
@@ -63,8 +77,8 @@ fn void render_events_view(
 	long audio_playhead_ms,
 	ViewStyle style,
 	long* event_bounds,
-	CInt event_bounds_len,
-	CInt selected_event_idx
+	int event_bounds_len,
+	int selected_event_idx
 )
 {
 	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
@@ -254,11 +268,11 @@ fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes)
  @param timecodes_len : `length of the array`
  @param selected_idx : `index of the selected event`
 *>
-fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, CInt timecodes_len, CInt selected_idx)
+fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, int timecodes_len, int selected_idx)
 {
 	if ((timecodes_len & 1) != 0 || selected_idx >= timecodes_len / 2) return;
 
-	CInt selected_pair_idx = selected_idx * 2;
+	int selected_pair_idx = selected_idx * 2;
 
 	for (int i = 0; i < timecodes_len; i += 2)
 	{

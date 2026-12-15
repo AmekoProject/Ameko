@@ -79,7 +79,7 @@ struct Bitmap
 	int width;
 	int height;
 	int pitch;
-	usz capacity;
+	sz capacity;
 	char* data;
 	int ref_count;
 }
