@@ -52,12 +52,15 @@ fn void destroy_context(GlobalContext* g_ctx) @export
 *>
 fn CInt load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_name, ZString color_matrix, ProgressCallback progress_cb) @export
 {
-	if (catch ex = ffms::load_video(g_ctx, file_name, cache_file_name, color_matrix, progress_cb))
+	@pool_init(mem, 156 * 1024)
 	{
-		return ffms::get_error_code(ex);
-	}
-	libass::configure_renderer(g_ctx, g_ctx.ffms.frame_width, g_ctx.ffms.frame_height);
-	return 0;
+		if (catch ex = ffms::load_video(g_ctx, file_name, cache_file_name, color_matrix, progress_cb))
+		{
+			return ffms::get_error_code(ex);
+		}
+		libass::configure_renderer(g_ctx, g_ctx.ffms.frame_width, g_ctx.ffms.frame_height);
+		return 0;
+	};
 }
 
 <*
@@ -86,11 +89,14 @@ fn CInt close_video(GlobalContext* g_ctx) @export
 *>
 fn CInt load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_name, CInt track_number) @export
 {
-	if (catch ex = ffms::load_audio(g_ctx, file_name, cache_file_name, track_number))
+	@pool_init(mem, 156 * 1024)
 	{
-		return ffms::get_error_code(ex);
-	}
-	return 0;
+		if (catch ex = ffms::load_audio(g_ctx, file_name, cache_file_name, track_number))
+		{
+			return ffms::get_error_code(ex);
+		}
+		return 0;
+	};
 }
 
 <*
@@ -186,7 +192,7 @@ fn CInt set_subtitles(GlobalContext* g_ctx, ZString data, CInt data_len, ZString
 *>
 fn FrameGroup* get_frame(GlobalContext* g_ctx, CInt frame_number, long timestamp) @export
 {
-	return buffers::proc_video_frame(g_ctx, (int)frame_number, timestamp);
+	return buffers::proc_video_frame(g_ctx, frame_number, timestamp);
 }
 
 <*

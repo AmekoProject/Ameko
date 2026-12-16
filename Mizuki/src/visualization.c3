@@ -25,10 +25,10 @@ constset Color : uint
 	KEYFRAME          = 0xffff954b,
 }
 
-enum ViewStyle : int
+constset ViewStyle : int
 {
-	WAVEFORM,
-	SPECTRUM,
+	WAVEFORM = 0,
+	SPECTRUM = 1,
 }
 
 enum Playhead

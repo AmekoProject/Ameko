@@ -87,7 +87,7 @@ public unsafe class NullSourceProvider : ISourceProvider
     }
 
     /// <inheritdoc />
-    public FrameGroup* GetFrame(int frameNumber, long timestamp, bool raw)
+    public FrameGroup* GetFrame(int frameNumber, long timestamp)
     {
         return null;
     }

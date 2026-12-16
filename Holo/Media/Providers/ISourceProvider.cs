@@ -107,9 +107,8 @@ public interface ISourceProvider
     /// </summary>
     /// <param name="frameNumber">Frame number to get</param>
     /// <param name="timestamp">Timestamp to get</param>
-    /// <param name="raw">Just the video</param>
     /// <returns>Output frame</returns>
-    unsafe FrameGroup* GetFrame(int frameNumber, long timestamp, bool raw);
+    unsafe FrameGroup* GetFrame(int frameNumber, long timestamp);
 
     /// <summary>
     /// Get the audio frame buffer

@@ -6,14 +6,14 @@ module c::ffms;
 fn bool success(CInt result) => result == 0;
 
 // Methods
-extern fn void init(CInt, CInt) @cname("FFMS_INIT");
+extern fn void init(CInt, CInt) @cname("FFMS_Init");
 extern fn CInt get_version() @cname("FFMS_GetVersion");
 extern fn void destroy_index(Index* index) @cname("FFMS_DestroyIndex");
 extern fn CInt get_pixel_format(ZString name) @cname("FFMS_GetPixFmt");
 extern fn CInt get_num_tracks(Indexer* indexer) @cname("FFMS_GetNumTracksI");
 extern fn CInt get_num_frames(SourceTrack* track) @cname("FFMS_GetNumFrames");
 extern fn void cancel_indexing(Indexer* indexer) @cname("FFMS_CancelIndexing");
-extern fn TrackTimeBase* get_time_base(SourceTrack* track) @cname("FFMS_TrackTimeBase");
+extern fn TrackTimeBase* get_time_base(SourceTrack* track) @cname("FFMS_GetTimeBase");
 extern fn Index* read_index(ZString file_name, ErrorInfo* error) @cname("FFMS_ReadIndex");
 extern fn void destroy_video_source(VideoSource* source) @cname("FFMS_DestroyVideoSource");
 extern fn void destroy_audio_source(AudioSource* source) @cname("FFMS_DestroyAudioSource");

@@ -80,3 +80,17 @@ public struct ProfilePoint
     public int ImageSize;
     public int ImageCount;
 }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct VisualizationEventsViewParams
+{
+    public double MsPerPixel;
+    public double AmplitudeScale;
+    public long StartMs;
+    public long VideoPlayheadMs;
+    public long AudioPlayheadMs;
+    public unsafe long* EventBounds;
+    public int EventBoundsLength;
+    public int SelectedEventIndex;
+    public int ViewStyle;
+}

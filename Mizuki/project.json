@@ -31,15 +31,18 @@
   "targets": {
     "linux-x64": {
       "type": "dynamic-lib",
+      "name": "libmizuki",
       "linked-libraries": [ "ffms2", "ass" ]
     },
     "windows-x64": {
       "type": "dynamic-lib",
+      "name": "mizuki",
       "linker-search-paths": [ "../Packaging/Ameko-Native-Bin/win-x64" ],
       "linked-libraries": [ "ffms2", "ass" ]
     },
     "macos-aarch64": { // Need to check if rpath stuff is needed
       "type": "dynamic-lib",
+      "name": "libmizuki",
       "linker-search-paths": [ "../Packaging/Ameko-Native-Bin/mac-arm64" ],
       "linked-libraries": [ "ffms2", "ass" ]
     }

@@ -83,8 +83,5 @@ fn void destroy_context(GlobalContext* ctx)
 
 	ctx.libass.profiler_seen_fonts.free();
 	
-	mem::free(&ctx.ffms);
-	mem::free(&ctx.libass);
-	mem::free(&ctx.buffers);
 	mem::free(ctx);
 }

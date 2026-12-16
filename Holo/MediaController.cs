@@ -683,7 +683,7 @@ public class MediaController : BindableBase
                 return false;
             }
 
-            if (_provider.AllocateBuffers(64, 32) != 0)
+            if (_provider.AllocateBuffers(16, 256) != 0)
             {
                 IsLoadingFile = false;
                 return false;
@@ -691,7 +691,7 @@ public class MediaController : BindableBase
 
             unsafe
             {
-                var testFrame = _provider.GetFrame(0, 0, true);
+                var testFrame = _provider.GetFrame(0, 0);
                 if (testFrame is null)
                 {
                     // TODO: Handle error
@@ -723,7 +723,7 @@ public class MediaController : BindableBase
             // Re-fetch frame 0 with subtitles
             unsafe
             {
-                _lastFrame = _provider.GetFrame(0, 0, false);
+                _lastFrame = _provider.GetFrame(0, 0);
                 FrameReady?.Invoke();
             }
 
@@ -1262,7 +1262,7 @@ public class MediaController : BindableBase
 
         lock (_requestLock)
         {
-            var frame = _provider.GetFrame(frameToFetch, videoTime, false);
+            var frame = _provider.GetFrame(frameToFetch, videoTime);
 
             // Release previous _nextFrames
             if (_nextFrame is not null && _nextFrame != frame)

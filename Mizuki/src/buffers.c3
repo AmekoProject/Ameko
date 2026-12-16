@@ -4,6 +4,7 @@ module mizuki::buffers;
 
 import std::collections;
 import std::math;
+import std::io;
 import mizuki::libass;
 import mizuki::ffms;
 import mizuki::visualization;
@@ -23,7 +24,7 @@ const int MAX_VIZ_BUFFERS = 16;
  @require pitch > 0 : `frame must have a non-zero pitch`
  @require width > 0, height > 0 : `frame must have a non-zero size`
  @require buffer_count > 0 : `must have at least 1 initial buffer`
- @require max_cache_size_mb >= width * pitch * buffer_count : `max cache size must be big enough to store the initial buffers`
+ @require (max_cache_size_mb * 1024 * 1024) >= height * pitch * buffer_count * 2 : `max cache size must be big enough to store the initial buffers`
  @ensure g_ctx.buffers.frame_buffers.size == buffer_count : `failed to initialize buffer ring`
 *>
 fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache_size_mb, int width, int height, int pitch)
@@ -35,6 +36,7 @@ fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache
 	{
 		ctx.frame_buffers.push(allocate_video_frame(width, height, pitch));
 	}
+	ctx.total_size = (long)(height * pitch * buffer_count * 2);
 }
 
 <*
@@ -136,7 +138,7 @@ fn void free_visualization_buffers(GlobalContext* g_ctx)
 fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long timestamp)
 {
 	BuffersContext* ctx       = &g_ctx.buffers;
-	List{FrameGroup*} buffers = ctx.frame_buffers;
+	List{FrameGroup*}* buffers = &ctx.frame_buffers;
 
 	foreach (sz idx, FrameGroup* buffer : buffers)
 	{
@@ -157,7 +159,6 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 					continue;
 				}
 			}
-
 			// Move buffer to the front of the list
 			if (idx != 0)
 			{
@@ -386,7 +387,7 @@ fn void free_visualization_frame(Bitmap* buffer)
 *>
 fn Bitmap* get_or_create_visualization_frame(BuffersContext* ctx, int width, int height)
 {
-	List{Bitmap*} buffers = ctx.viz_buffers;
+	List{Bitmap*}* buffers = &ctx.viz_buffers;
 
 	// If there's room to add a new buffer, do that
 	if (buffers.len() < MAX_VIZ_BUFFERS)
