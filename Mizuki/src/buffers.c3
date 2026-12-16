@@ -7,6 +7,7 @@ import std::math;
 import mizuki::libass;
 import mizuki::ffms;
 import mizuki::visualization;
+import mizuki::context;
 import c;
 
 const int MAX_VIZ_BUFFERS = 16;
@@ -59,22 +60,25 @@ fn void free_video_buffers(GlobalContext* g_ctx)
 *>
 fn void init_audio_buffer(GlobalContext* g_ctx)
 {
-	BuffersContext* ctx = &g_ctx.buffers;
+	BuffersContext* ctx   = &g_ctx.buffers;
 	FfmsContext* ffms_ctx = &g_ctx.ffms;
 
-	sz total_samples = (sz)(ffms_ctx.sample_count * ffms_ctx.channel_count);
+	sz total_samples    = (sz)(ffms_ctx.sample_count * ffms_ctx.channel_count);
 	short[] buffer_data = mem::alloc_array(short, total_samples);
 	ctx.audio_buffer = buffer_data;
 
-	ctx.audio_frame = mem::new(AudioFrame, (AudioFrame){
-		.data = ctx.audio_buffer.ptr,
-		.length = total_samples,
-		.channel_count = ffms_ctx.channel_count,
-		.sample_count = ffms_ctx.sample_count,
-		.sample_rate = ffms_ctx.sample_rate,
-		.duration_ms = (ffms_ctx.sample_count * 1000) / ffms_ctx.sample_rate,
-		.is_valid = false,
-	});
+	ctx.audio_frame = mem::new(
+		AudioFrame,
+		(AudioFrame){
+			.data = ctx.audio_buffer.ptr,
+			.length = total_samples,
+			.channel_count = ffms_ctx.channel_count,
+			.sample_count = ffms_ctx.sample_count,
+			.sample_rate = ffms_ctx.sample_rate,
+			.duration_ms = (ffms_ctx.sample_count * 1000) / ffms_ctx.sample_rate,
+			.is_valid = false,
+		}
+	);
 }
 
 <*
@@ -132,7 +136,7 @@ fn void free_visualization_buffers(GlobalContext* g_ctx)
 *>
 fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long timestamp)
 {
-	BuffersContext* ctx = &g_ctx.buffers;
+	BuffersContext* ctx       = &g_ctx.buffers;
 	List{FrameGroup*} buffers = ctx.frame_buffers;
 
 	foreach (sz idx, FrameGroup* buffer : buffers)
@@ -172,7 +176,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	// There's space, so we can allocate a new buffer
 	if (ctx.total_size < ctx.max_size)
 	{
-		FrameGroup* reference = buffers.get(0);  // Clone geometry from the first buffer
+		FrameGroup* reference = buffers.get(0); // Clone geometry from the first buffer
 		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
 		buffers.push_front(result);
 		ctx.total_size += (long)(result.video_frame.height * result.video_frame.pitch) * 2;
@@ -202,7 +206,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	if (result == null)
 	{
 		// TODO: warn
-		FrameGroup* reference = buffers.get(0);  // Clone geometry from the first buffer
+		FrameGroup* reference = buffers.get(0); // Clone geometry from the first buffer
 		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
 		buffers.push_front(result);
 		ctx.total_size += (long)(result.video_frame.height * result.video_frame.pitch) * 2;
@@ -211,7 +215,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	// Populate the frame
 	if (catch ffms_err = ffms::fetch_frame(g_ctx, frame_number, result.video_frame))
 	{
-		return null;  // TODO
+		return null; // TODO
 	}
 	libass::fetch_frame(g_ctx, timestamp, result.subtitle_frame);
 	return result;
@@ -220,47 +224,17 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 <*
  Proc an events-view visualization frame
  @param g_ctx : `context to use`
- @param ms_per_pixel : `number of milliseconds per pixel (horizontal scale)`
- @param amplitude_scale : `amplitude scale (vertical scale)`
- @param start_ms : `start position of the view (x=0) in milliseconds`
- @param video_playhead_ms : `current video position in milliseconds`
- @param audio_playhead_ms : `current audio position in milliseconds (negative to hide)`
- @param style : `visualization style`
- @param event_bounds : `array of event bounds in milliseconds`
- @param event_bounds_len : `length of the event bounds array`
- @param selected_event_idx : `index of the selected event`
+ @param width : `width of the visualization`
+ @param height : `height of the visualization`
+ @param [in] params : `visualization parameters`
  @return `pointer to the rendered frame`
 *>
-fn Bitmap* proc_visualization_frame_events_view(
-	GlobalContext* g_ctx,
-	int width,
-	int height,
-	double ms_per_pixel,
-	double amplitude_scale,
-	long start_ms,
-	long video_playhead_ms,
-	long audio_playhead_ms,
-	ViewStyle style,
-	long* event_bounds,
-	int event_bounds_len,
-	int selected_event_idx
-)
+fn Bitmap* proc_visualization_frame_events_view(GlobalContext* g_ctx, int width, int height, VisualizationEventsViewParams* params)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
-	Bitmap* result = get_or_create_visualization_frame(ctx, width, height);
-	visualization::render_events_view(
-		g_ctx,
-		result,
-		ms_per_pixel,
-		amplitude_scale,
-		start_ms,
-		video_playhead_ms,
-		audio_playhead_ms,
-		style,
-		event_bounds,
-		event_bounds_len,
-		selected_event_idx
-	);
+	Bitmap* result      = get_or_create_visualization_frame(ctx, width, height);
+	
+	visualization::render_events_view(g_ctx, result, params);
 	return result;
 }
 
@@ -273,37 +247,46 @@ fn Bitmap* proc_visualization_frame_events_view(
 *>
 fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 {
-	int total_bytes = height * pitch;
+	int total_bytes         = height * pitch;
 	char[] vid_pixel_buffer = mem::alloc_array(char, total_bytes);
 	char[] sub_pixel_buffer = mem::alloc_array(char, total_bytes);
 
-	VideoFrame* vid_frame = mem::new(VideoFrame, (VideoFrame){
-		.frame_number = -1,
-		.timestamp = 0,
-		.width = width,
-		.height = height,
-		.pitch = pitch,
-		.is_flipped = false,
-		.data = vid_pixel_buffer.ptr,
-		.is_valid = false,
-	});
+	VideoFrame* vid_frame = mem::new(
+		VideoFrame,
+		(VideoFrame){
+			.frame_number = -1,
+			.timestamp = 0,
+			.width = width,
+			.height = height,
+			.pitch = pitch,
+			.is_flipped = false,
+			.data = vid_pixel_buffer.ptr,
+			.is_valid = false,
+		}
+	);
 
-	SubtitleFrame* sub_frame = mem::new(SubtitleFrame, (SubtitleFrame){
-		.hash = 0,
-		.timestamp = 0,
-		.width = width,
-		.height = height,
-		.pitch = pitch,
-		.is_flipped = false,
-		.data = sub_pixel_buffer.ptr,
-		.is_valid = false,
-	});
+	SubtitleFrame* sub_frame = mem::new(
+		SubtitleFrame,
+		(SubtitleFrame){
+			.hash = 0,
+			.timestamp = 0,
+			.width = width,
+			.height = height,
+			.pitch = pitch,
+			.is_flipped = false,
+			.data = sub_pixel_buffer.ptr,
+			.is_valid = false,
+		}
+	);
 
-	FrameGroup* group = mem::new(FrameGroup, (FrameGroup){
-		.video_frame = vid_frame,
-		.subtitle_frame = sub_frame,
-		.ref_count = 0,
-	});
+	FrameGroup* group = mem::new(
+		FrameGroup,
+		(FrameGroup){
+			.video_frame = vid_frame,
+			.subtitle_frame = sub_frame,
+			.ref_count = 0,
+		}
+	);
 
 	return group;
 }
@@ -340,19 +323,22 @@ fn void invalidate_video_frame(FrameGroup* frame)
 *>
 fn Bitmap* allocate_visualization_frame(int width, int height)
 {
-	int pitch = width * 4;  // BGRA
+	int pitch      = width * 4; // BGRA
 	sz total_bytes = (sz)(height * pitch);
 
 	char[] buffer = mem::alloc_array(char, total_bytes);
 
-	Bitmap* frame = mem::new(Bitmap, (Bitmap){
-		.width = width,
-		.height = height,
-		.pitch = pitch,
-		.capacity = total_bytes,
-		.data = buffer.ptr,
-		.ref_count = 0,
-	});
+	Bitmap* frame = mem::new(
+		Bitmap,
+		(Bitmap){
+			.width = width,
+			.height = height,
+			.pitch = pitch,
+			.capacity = total_bytes,
+			.data = buffer.ptr,
+			.ref_count = 0,
+		}
+	);
 
 	return frame;
 }

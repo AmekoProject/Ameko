@@ -4,9 +4,28 @@ module mizuki::ffms;
 
 import std::collections;
 import std::os;
+import mizuki::context;
 import c;
 
-excuse { FILE_NOT_FOUND, FILE_NOT_SUPPORTED, INDEXING_FAILED, NO_VIDEO_TRACKS, NO_AUDIO_TRACKS, TRACK_LOADING_FAILED, FRAME_DECODING_FAILED, AUDIO_DECODING_FAILED, FRAME_INFO_FAILED, SET_OUTPUT_FORMAT_FAILED, GET_TIME_BASE_FAILED }bool is_initialized = false;
+excuse
+{
+	FILE_NOT_FOUND,
+	FILE_NOT_SUPPORTED,
+	INDEXING_FAILED,
+	NO_VIDEO_TRACKS,
+	NO_AUDIO_TRACKS,
+	TRACK_LOADING_FAILED,
+	FRAME_DECODING_FAILED,
+	AUDIO_DECODING_FAILED,
+	FRAME_INFO_FAILED,
+	SET_OUTPUT_FORMAT_FAILED,
+	GET_TIME_BASE_FAILED,
+}
+
+<* Alias so export methods don't need to pull in the extern definitions *>
+alias ProgressCallback = c::ffms::ProgressCallback;
+
+bool is_initialized = false;
 
 DylibHandle? ffms2_handle;
 GetTrackMetadataI? get_track_metadata_fn;
@@ -38,7 +57,7 @@ fn void initialize()
 	ffms::init(0, 0);
 	is_initialized = true;
 
-	$switch:
+	$switch :
 		$case $feat(MACOS):
 			ffms2_handle = os::dlopen_any("libffms2.dylib", "ffms2.dylib");
 		$case $feat(WIN32):
@@ -70,7 +89,7 @@ fn void? load_video(
 )
 {
 	FfmsContext* ctx = &g_ctx.ffms;
-	Index* index     = ctx.index;
+	Index* index = ctx.index;
 	Indexer* indexer = ffms::create_indexer(file_name, &error_info);
 
 	if (indexer == null)
@@ -92,7 +111,7 @@ fn void? load_video(
 	if (tracks.count == 0) return NO_VIDEO_TRACKS~;
 
 	CInt video_track_number = -1;
-	if (tracks.count > 1) video_track_number = 0; // TODO: Ask which track to open
+	if (tracks.count > 1) video_track_number = 0;  // TODO: Ask which track to open
 
 	index = ffms::read_index(cache_file_name, &error_info);
 
@@ -150,15 +169,15 @@ fn void? load_video(
 
 	// Fetch video properties
 	VideoProperties* props = ffms::get_video_properties(ctx.video_source);
-	Frame* frame0          = ffms::get_frame(ctx.video_source, 0, &error_info);
+	Frame* frame0 = ffms::get_frame(ctx.video_source, 0, &error_info);
 
 	if (frame0 == null) return FRAME_DECODING_FAILED~;
 
-	double width  = (double)frame0.encoded_width;
+	double width = (double)frame0.encoded_width;
 	double height = (double)frame0.encoded_height;
-	double dar    = (props.sar_numerator > 0
+	double dar = (props.sar_numerator > 0
 		&& props.sar_denominator > 0) ? (width * props.sar_numerator) / (height * props.sar_denominator)
-		: width / height;
+	: width / height;
 
 	ctx.video_color_space = frame0.color_space;
 	ctx.video_color_range = frame0.color_range;
@@ -166,21 +185,21 @@ fn void? load_video(
 
 	CInt[2] target_formats = { ffms::get_pixel_format("bgra"), -1 };
 	if (!ffms::success(
-		ffms::set_video_output_format(
-			ctx.video_source,
-			&target_formats[0],
-			frame0.encoded_width,
-			frame0.encoded_height,
-			BICUBIC,
-			&error_info
-		)
-	)) return SET_OUTPUT_FORMAT_FAILED~;
+			ffms::set_video_output_format(
+				ctx.video_source,
+				&target_formats[0],
+				frame0.encoded_width,
+				frame0.encoded_height,
+				BICUBIC,
+				&error_info
+			)
+		)) return SET_OUTPUT_FORMAT_FAILED~;
 
 	// Now that we have everything set up, re-fetch the frame
 	frame0 = ffms::get_frame(ctx.video_source, 0, &error_info);
-	ctx.frame_width = (usz)frame0.encoded_width;
-	ctx.frame_height = (usz)frame0.encoded_height;
-	ctx.frame_pitch = (usz)frame0.line_size[0];
+	ctx.frame_width = (int)frame0.encoded_width;
+	ctx.frame_height = (int)frame0.encoded_height;
+	ctx.frame_pitch = (int)frame0.line_size[0];
 
 	// Additional frame information
 	SourceTrack* track = ffms::get_track_from_video(ctx.video_source);
@@ -192,7 +211,7 @@ fn void? load_video(
 	// Build lists of timecodes and frames
 	ctx.frame_count = (int)props.frame_count;
 
-	@pool() // Skip having to deinit the lists
+	@pool()  // Skip having to deinit the lists
 	{
 		List{CInt} keyframes;
 		List{long} timecodes;
@@ -212,9 +231,9 @@ fn void? load_video(
 			FrameInfo* frame_info = ffms::get_frame_info(track, frame_number);
 			if (frame_info == null) return FRAME_INFO_FAILED~;
 
-			double wc_numerator   = (double)(frame_info.pts * time_base.numerator);
+			double wc_numerator = (double)(frame_info.pts * time_base.numerator);
 			double wc_denominator = (double)time_base.denominator;
-			long wallclock_ms     = (long)(wc_numerator / wc_denominator);
+			long wallclock_ms = (long)(wc_numerator / wc_denominator);
 			timecodes.push(wallclock_ms);
 
 			if (frame_info.is_keyframe != 0)
@@ -237,8 +256,8 @@ fn void? load_video(
 			if (frame2 >= props.frame_count)
 			{
 				CInt frame3 = frame1 - 1;
-				long ms3    = timecodes[frame3];
-				long ms1    = timecodes[frame1];
+				long ms3 = timecodes[frame3];
+				long ms1 = timecodes[frame1];
 				midcodes.push(((ms1 - ms3) / 2) + ms1);
 			}
 			else
@@ -279,7 +298,7 @@ fn void? load_video(
 fn void? load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_name, CInt track_number)
 {
 	FfmsContext* ctx = &g_ctx.ffms;
-	Index* index     = ctx.index;
+	Index* index = ctx.index;
 	Indexer* indexer = ffms::create_indexer(file_name, &error_info);
 
 	if (indexer == null)
@@ -359,7 +378,7 @@ fn void? load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 	defer ffms::destroy_resample_options(rs_options);
 
 	rs_options.sample_format = SIGNED_16;
-	if (ctx.channel_count > 2) // Downmix to stereo
+	if (ctx.channel_count > 2)  // Downmix to stereo
 	{
 		rs_options.channel_layout = FRONT_LEFT | FRONT_RIGHT;
 		ctx.channel_count = 2;
@@ -444,9 +463,9 @@ fn void? fetch_audio(GlobalContext* g_ctx, short* buffer, long start, long count
 
 	if (!ctx.has_audio) return;
 
-	long max_chunk_size     = 4096;
+	long max_chunk_size = 4096;
 	long current_chunk_size = 0;
-	long decoded            = 0;
+	long decoded = 0;
 
 	while (decoded < count)
 	{
@@ -454,7 +473,7 @@ fn void? fetch_audio(GlobalContext* g_ctx, short* buffer, long start, long count
 		long offset = decoded * ctx.channel_count;
 
 		if (!ffms::success(
-			ffms::get_audio(ctx.audio_source, buffer + offset, start + decoded, current_chunk_size, &error_info)
+				ffms::get_audio(ctx.audio_source, buffer + offset, start + decoded, current_chunk_size, &error_info)
 		))
 		{
 			return AUDIO_DECODING_FAILED~;
@@ -495,7 +514,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
 	get_tracks_of_type(indexer, AUDIO, &tracks);
 	if (tracks.count == 0)
 	{
-		return (Array{TrackInfo}) {
+		return (Array{TrackInfo}){
 			.length = 0,
 			.ptr = null,
 		};
@@ -521,7 +540,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
 			codec_name = ffms::get_codec_name(indexer, track_number);
 		}
 
-		track_list.push((TrackInfo) {
+		track_list.push((TrackInfo){
 			.index = track_number,
 			.codec = codec_name,
 			.language = track_lang,
@@ -533,7 +552,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
 	if (ctx.track_info) mem::free(ctx.track_info);
 
 	ctx.track_info = track_list.to_array(mem);
-	return (Array{TrackInfo}) {
+	return (Array{TrackInfo}){
 		.ptr = ctx.track_info,
 		.length = (CInt)track_list.size,
 	};
@@ -545,7 +564,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
  @param track_type : `The type of track to look for`
  @param map : `Map to add found tracks to`
 *>
-fn void get_tracks_of_type(Indexer* indexer, TrackType track_type, HashMap{CInt, ZString}* map)
+fn void get_tracks_of_type(Indexer* indexer, TrackType track_type, HashMap{CInt, ZString} * map)
 {
 	map.clear();
 	CInt track_count = ffms::get_num_tracks(indexer);
@@ -563,4 +582,26 @@ fn void get_tracks_of_type(Indexer* indexer, TrackType track_type, HashMap{CInt,
 fn void set_color_space(ZString color_matrix)
 {
 	// TODO
+}
+
+<*
+ Convert fault (excuse) to an integer error code
+*>
+fn CInt get_error_code(fault ex)
+{
+	switch (ex)
+	{
+		case FILE_NOT_FOUND: return -2;
+		case FILE_NOT_SUPPORTED: return -3;
+		case INDEXING_FAILED: return -4;
+		case NO_VIDEO_TRACKS: return -5;
+		case NO_AUDIO_TRACKS: return -6;
+		case TRACK_LOADING_FAILED: return -7;
+		case FRAME_DECODING_FAILED: return -8;
+		case AUDIO_DECODING_FAILED: return -9;
+		case FRAME_INFO_FAILED: return -10;
+		case SET_OUTPUT_FORMAT_FAILED: return -11;
+		case GET_TIME_BASE_FAILED: return -12;
+	}
+	return -1;
 }

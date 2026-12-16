@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-module mizuki;
+module mizuki::context;
 
 import std::collections;
+import mizuki::ffms;
+import mizuki::libass;
+import mizuki::buffers;
 import c;
 
 struct FfmsContext
@@ -23,9 +26,9 @@ struct FfmsContext
 	long[] frame_intervals;
 	int frame_count;
 
-	usz frame_width;
-	usz frame_height;
-	usz frame_pitch;
+	int frame_width;
+	int frame_height;
+	int frame_pitch;
 
 	bool has_audio;
 	TrackInfo[] track_info;
@@ -61,7 +64,7 @@ struct GlobalContext
 	BuffersContext buffers;
 }
 
-fn GlobalContext* createContext()
+fn GlobalContext* create_context()
 {
 	GlobalContext* ctx = mem::new(GlobalContext);
 	ctx.buffers.frame_buffers.init(mem);
@@ -70,21 +73,18 @@ fn GlobalContext* createContext()
 	return ctx;
 }
 
-fn void destroyContext(GlobalContext* ctx)
+fn void destroy_context(GlobalContext* ctx)
 {
 	if (!ctx) return;
 
-	foreach (fg : ctx.buffers.frame_buffers) mem::free(fg);
-	ctx.buffers.frame_buffers.free();
-
-	foreach (bmp : ctx.buffers.viz_buffers) mem::free(bmp);
-	ctx.buffers.viz_buffers.free();
-
-	if (ctx.buffers.audio_frame) mem::free(ctx.buffers.audio_frame);
-	if (ctx.buffers.audio_buffer) mem::free(ctx.buffers.audio_buffer);
+	buffers::free_video_buffers(ctx);
+	buffers::free_audio_buffer(ctx);
+	buffers::free_visualization_buffers(ctx);
 
 	ctx.libass.profiler_seen_fonts.free();
-	// TODO
-
+	
+	mem::free(&ctx.ffms);
+	mem::free(&ctx.libass);
+	mem::free(&ctx.buffers);
 	mem::free(ctx);
 }

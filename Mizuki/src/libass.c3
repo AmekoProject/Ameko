@@ -6,6 +6,7 @@ import std::collections;
 import std::time;
 import std::io;
 import mizuki::fnv;
+import mizuki::context;
 import c;
 
 Library* library;
@@ -65,7 +66,7 @@ fn void set_subtitles(GlobalContext* g_ctx, ZString data, CInt data_len, ZString
  @param frame_height : `height to render at`
  @require frame_width > 0, frame_height > 0 : `frame must have a non-zero size`
 *>
-fn void configure_renderer(GlobalContext* g_ctx, CInt frame_width, CInt frame_height)
+fn void configure_renderer(GlobalContext* g_ctx, int frame_width, int frame_height)
 {
 	LibassContext* ctx = &g_ctx.libass;
 	if (ctx.renderer) libass::destroy_renderer(ctx.renderer);

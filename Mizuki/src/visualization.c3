@@ -3,6 +3,7 @@
 module mizuki::visualization;
 
 import std::math;
+import mizuki::context;
 import tekuplus;
 
 <* Size of a color in bytes *>
@@ -53,33 +54,36 @@ struct State
 	double ms_per_pixel;
 }
 
+<* Parameters to use when rendering an events-view visualization *>
+struct VisualizationEventsViewParams
+{
+	<* Number of milliseconds per pixel (horizontal scale) *>
+	double ms_per_pixel;
+	<* Amplitude scale (vertical scale) *>
+	double amplitude_scale;
+	<* Start position of the view (x=0) in milliseconds *>
+	long start_ms;
+	<* Current video position in milliseconds *>
+	long video_playhead_ms;
+	<* Current audio position in milliseconds (negative to hide) *>
+	long audio_playhead_ms;
+	<* Array of event bounds in milliseconds *>
+	long* event_bounds;
+	<* Length of the event bounds array *>
+	CInt event_bounds_len;
+	<* Index of the selected event *>
+	CInt selected_event_idx;
+	<* Visualization style *>
+	ViewStyle style;
+}
+
 <*
  Render the events view
  @param g_ctx : `context to use`
  @param bmp : `bitmap to draw on`
- @param ms_per_pixel : `number of milliseconds per pixel (horizontal scale)`
- @param amplitude_scale : `amplitude scale (vertical scale)`
- @param start_ms : `start position of the view (x=0) in milliseconds`
- @param video_playhead_ms : `current video position in milliseconds`
- @param audio_playhead_ms : `current audio position in milliseconds (negative to hide)`
- @param style : `visualization style`
- @param event_bounds : `array of event bounds in milliseconds`
- @param event_bounds_len : `length of the event bounds array`
- @param selected_event_idx : `index of the selected event`
+ @param [in] params : `visualization parameters`
 *>
-fn void render_events_view(
-	GlobalContext* g_ctx,
-	Bitmap* bmp,
-	double ms_per_pixel,
-	double amplitude_scale,
-	long start_ms,
-	long video_playhead_ms,
-	long audio_playhead_ms,
-	ViewStyle style,
-	long* event_bounds,
-	int event_bounds_len,
-	int selected_event_idx
-)
+fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEventsViewParams* params)
 {
 	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
 	if (!g_ctx.ffms.has_audio) return;
@@ -90,10 +94,10 @@ fn void render_events_view(
 	if (audio.ptr == null || sample_rate == 0) return;
 
 	sz effective_array_len = is_stereo ? audio.len / 2 : audio.len;
-	State view = prepare_state(
+	State view             = prepare_state(
 		bmp,
-		ms_per_pixel,
-		start_ms,
+		params.ms_per_pixel,
+		params.start_ms,
 		effective_array_len,
 		sample_rate,
 	);
@@ -104,14 +108,9 @@ fn void render_events_view(
 	mem::set(bmp.data, 0, total_bytes);
 
 	// Draw selection shading behind everything else
-	if ((event_bounds_len & 1) == 0 && selected_event_idx < (event_bounds_len / 2))
+	if ((params.event_bounds_len & 1) == 0 && params.selected_event_idx < (params.event_bounds_len / 2))
 	{
-		draw_selection_shading(
-			bmp,
-			view,
-			event_bounds[selected_event_idx * 2],
-			event_bounds[selected_event_idx * 2 + 1]
-		);
+		draw_selection_shading(bmp, view, params.event_bounds[params.selected_event_idx * 2], params.event_bounds[params.selected_event_idx * 2 + 1]);
 	}
 
 	// Draw hashes for seconds and quarter-seconds
@@ -124,22 +123,22 @@ fn void render_events_view(
 	}
 
 	// Draw the audio spectrum
-	switch (style)
+	switch (params.style)
 	{
 		case WAVEFORM:
-			draw_waveform(bmp, view, audio, is_stereo, sample_rate, amplitude_scale);
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
 		case SPECTRUM:
 			break;
 	}
 
 	// Draw event bounds over the spectrum
-	draw_event_bounds(bmp, view, event_bounds, event_bounds_len, selected_event_idx);
+	draw_event_bounds(bmp, view, params.event_bounds, params.event_bounds_len, params.selected_event_idx);
 
 	// Draw playheads
-	draw_playhead(bmp, view, video_playhead_ms, Playhead.VIDEO);
+	draw_playhead(bmp, view, params.video_playhead_ms, Playhead.VIDEO);
 
-	if (audio_playhead_ms < 0) return; // -1 hides audio playhead
-	draw_playhead(bmp, view, audio_playhead_ms, Playhead.AUDIO);
+	if (params.audio_playhead_ms < 0) return; // -1 hides audio playhead
+	draw_playhead(bmp, view, params.audio_playhead_ms, Playhead.AUDIO);
 }
 
 <*
@@ -198,17 +197,17 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 	double pixels_per_sec = 1000.0 / view.ms_per_pixel;
 	if (pixels_per_sec < 5.0) return;
 
-	bool can_draw_qsecs = pixels_per_sec > 50.0;
-	bool can_draw_labels = view.gutter_half >= (int)tekuplus::GLYPH_HEIGHT;
+	bool can_draw_qsecs   = pixels_per_sec > 50.0;
+	bool can_draw_labels  = view.gutter_half >= (int)tekuplus::GLYPH_HEIGHT;
 	bool can_draw_qlabels = can_draw_labels && pixels_per_sec > 115.0;
-	
+
 	// TODO: char[16] label_buffer = {};
 
 	double t = math::ceil(view.start_ms / 1000.0) * 1000.0;
 	for (; t <= view.end_ms; t += 1000.0)
 	{
 		double delta = t - view.start_ms;
-		int x = (int)(delta / view.ms_per_pixel);
+		int x        = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
 		draw_line_v(bmp, x, view.gutter_half, view.gutter_height, Color.SECONDS);
@@ -227,7 +226,7 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 	{
 		if ((t % 1000.0) == 0) continue;
 		double delta = t - view.start_ms;
-		int x = (int)(delta / view.ms_per_pixel);
+		int x        = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
 		draw_line_v(bmp, x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
@@ -253,7 +252,7 @@ fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes)
 		if (t < view.start_ms || t > view.end_ms) continue;
 
 		long delta = t - view.start_ms;
-		int x = (int)(delta / view.ms_per_pixel);
+		int x      = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
 		draw_line_v(bmp, x, 0, view.bmp_height, Color.KEYFRAME);
@@ -297,12 +296,12 @@ fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_
 	if (end < view.start_ms || start > view.end_ms) return;
 
 	Color start_color = is_active ? Color.EVENT_START : Color.EVENT_DEACTIVATED;
-	Color end_color = is_active ? Color.EVENT_END : Color.EVENT_DEACTIVATED;
-	Color bord_color = is_active ? Color.EVENT_ACTIVATED : Color.EVENT_DEACTIVATED;
-	
+	Color end_color   = is_active ? Color.EVENT_END : Color.EVENT_DEACTIVATED;
+	Color bord_color  = is_active ? Color.EVENT_ACTIVATED : Color.EVENT_DEACTIVATED;
+
 	int start_x = (int)((double)(start - view.start_ms) / view.ms_per_pixel) + 1; // Place adjacent event bounds next to each other
-	int end_x = (int)((double)(end - view.start_ms) / view.ms_per_pixel);
-	
+	int end_x   = (int)((double)(end - view.start_ms) / view.ms_per_pixel);
+
 	// Draw the starting post
 	if (start_x >= 0)
 	{
@@ -342,8 +341,8 @@ fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type)
 	if (ms < view.start_ms || ms > view.end_ms) return;
 
 	long delta = ms - view.start_ms;
-	int x = (int)(delta / view.ms_per_pixel);
-	
+	int x      = (int)(delta / view.ms_per_pixel);
+
 	Color color = type == Playhead.VIDEO ? Color.VIDEO_PLAYHEAD : Color.AUDIO_PLAYHEAD;
 	draw_line_v(bmp, x, 0, view.bmp_height, color);
 }
@@ -377,7 +376,7 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
 		start_ms = 0;
 	}
 
-	return (State) {
+	return (State){
 		.bmp_width = bmp.width,
 		.bmp_height = bmp.height,
 		.bmp_mid = bmp.height / 2,
@@ -423,9 +422,9 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 		{
 			for (sz i = s0; i < s1; i++)
 			{
-				short left = audio[2 * i];
+				short left  = audio[2 * i];
 				short right = audio[2 * i + 1];
-				int mono = ((int)left + (int)right) >> 1;
+				int mono    = ((int)left + (int)right) >> 1;
 
 				if (mono > peak_max) peak_max = mono;
 				if (mono < peak_min) peak_min = mono;
@@ -442,10 +441,10 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 			}
 		}
 
-		int mid = view.wfv_mid;
+		int mid   = view.wfv_mid;
 		int min_y = (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
 		int max_y = (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
-		
+
 		draw_line_v(bmp, x, min_y, max_y, Color.WAVEFORM);
 	}
 }
@@ -469,7 +468,7 @@ fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color)
 	for (int y = y1; y <= y2; y++)
 	{
 		char* row_ptr = bmp.data + (y * bmp.pitch);
-		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
+		uint* px      = (uint*)(row_ptr + x * COLOR_SIZE);
 		*px = (uint)color;
 	}
 }
