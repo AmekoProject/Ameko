@@ -116,8 +116,8 @@ fn CInt init_video_buffers(GlobalContext* g_ctx, CInt buffer_count, CInt max_cac
 	FfmsContext* ctx = &g_ctx.ffms;
 	buffers::init_video_buffers(
 		g_ctx,
-		(int)buffer_count,
-		(int)max_cache_size_mb,
+		buffer_count,
+		max_cache_size_mb,
 		ctx.frame_width,
 		ctx.frame_height,
 		ctx.frame_pitch,
@@ -165,6 +165,7 @@ fn CInt free_audio_buffer(GlobalContext* g_ctx) @export
  @param data : `subtitle data`
  @param data_len : `length of the subtitle data`
  @param code_page : `code page for the subtitle data`
+ @return `0 on success`
 *>
 fn CInt set_subtitles(GlobalContext* g_ctx, ZString data, CInt data_len, ZString code_page) @export
 {
@@ -177,7 +178,9 @@ fn CInt set_subtitles(GlobalContext* g_ctx, ZString data, CInt data_len, ZString
  @param [&in] g_ctx : `context to use`
  @param frame_number : `frame number to fetch`
  @param timestamp : `timestamp of the frame to fetch`
+ @return `video and subtitle frame`
 
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
  @require frame_number >= 0 : `frame number must be non-negative`
  @require timestamp >= 0 : `timestamp must be non-negative`
 *>
@@ -190,10 +193,13 @@ fn FrameGroup* get_frame(GlobalContext* g_ctx, CInt frame_number, long timestamp
  Get the audio
  @param [&in] g_ctx : `context to use`
  @param progress_cb : `progress callback (optional)`
+ @return `audio frame`
+
+ @require g_ctx.ffms.audio_source != null : `audio source must be loaded`
 *>
 fn AudioFrame* get_audio(GlobalContext* g_ctx, ProgressCallback progress_cb) @export
 {
-	return null; // TODO
+	return buffers::get_audio(g_ctx, progress_cb)!!;
 }
 
 <*
@@ -215,8 +221,117 @@ fn Bitmap* get_visualization_frame_events_view(
 {
 	return buffers::proc_visualization_frame_events_view(
 		g_ctx,
-		(int)width,
-		(int)height,
+		width,
+		height,
 		params,
 	);
 }
+
+<*
+ Get the number of frames in the video
+ @param [&in] g_ctx : `context to use`
+ @return `number of frames`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn CInt get_frame_count(GlobalContext* g_ctx) @export
+{
+	return g_ctx.ffms.frame_count;
+}
+
+<*
+ Get the timestamp of each frame in the video
+ @param [&in] g_ctx : `context to use`
+ @return `list of frame times`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn Array{long} get_timecodes(GlobalContext* g_ctx) @export
+{
+	return (Array{long}){
+		.ptr = g_ctx.ffms.timecodes.ptr,
+		.len = g_ctx.ffms.timecodes.len,
+	};
+}
+
+<*
+ Get the midpoint timestamp of each frame in the video
+ @param [&in] g_ctx : `context to use`
+ @return `list of frame mid-times`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn Array{long} get_midcodes(GlobalContext* g_ctx) @export
+{
+	return (Array{long}){
+		.ptr = g_ctx.ffms.midcodes.ptr,
+		.len = g_ctx.ffms.midcodes.len,
+	};
+}
+
+<*
+ Get the interval between each frame in the video
+ @param [&in] g_ctx : `context to use`
+ @return `list of intervals`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn Array{long} get_frame_intervals(GlobalContext* g_ctx) @export
+{
+	return (Array{long}){
+		.ptr = g_ctx.ffms.frame_intervals.ptr,
+		.len = g_ctx.ffms.frame_intervals.len,
+	};
+}
+
+<*
+ Get the keyframes in the loaded video
+ @param [&in] g_ctx : `context to use`
+ @return `list of keyframes`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn Array{CInt} get_keyframes(GlobalContext* g_ctx) @export
+{
+	return (Array{CInt}){
+		.ptr = g_ctx.ffms.keyframes.ptr,
+		.len = g_ctx.ffms.keyframes.len,
+	};
+}
+
+<*
+ Get the number of channels in the loaded audio file
+ @param [&in] g_ctx : `context to use`
+ @return `number of channels`
+
+ @require g_ctx.ffms.audio_source != null : `audio source must be loaded`
+*>
+fn CInt get_channel_count(GlobalContext* g_ctx) @export
+{
+	return g_ctx.ffms.channel_count;
+}
+
+<*
+ Get the sample rate of the loaded audio file
+ @param [&in] g_ctx : `context to use`
+ @return `sample rate`
+
+ @require g_ctx.ffms.audio_source != null : `audio source must be loaded`
+*>
+fn CInt get_sample_rate(GlobalContext* g_ctx) @export
+{
+	return g_ctx.ffms.sample_rate;
+}
+
+<*
+ Get the number of samples in the loaded audio file
+ @param [&in] g_ctx : `context to use`
+ @return `number of samples`
+
+ @require g_ctx.ffms.audio_source != null : `audio source must be loaded`
+*>
+fn long get_sample_count(GlobalContext* g_ctx) @export
+{
+	return g_ctx.ffms.sample_count;
+}
+

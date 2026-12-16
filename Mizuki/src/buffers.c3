@@ -8,7 +8,6 @@ import mizuki::libass;
 import mizuki::ffms;
 import mizuki::visualization;
 import mizuki::context;
-import c;
 
 const int MAX_VIZ_BUFFERS = 16;
 
@@ -233,9 +232,34 @@ fn Bitmap* proc_visualization_frame_events_view(GlobalContext* g_ctx, int width,
 {
 	BuffersContext* ctx = &g_ctx.buffers;
 	Bitmap* result      = get_or_create_visualization_frame(ctx, width, height);
-	
+
 	visualization::render_events_view(g_ctx, result, params);
 	return result;
+}
+
+<*
+ Load the audio file into a buffer
+ @param g_ctx : `context to use`
+ @param progress_cb : `progress callback (optional)`
+ @return `pointer to the populated buffer`
+*>
+fn AudioFrame*? get_audio(GlobalContext* g_ctx, ffms::ProgressCallback progress_cb)
+{
+	BuffersContext* ctx = &g_ctx.buffers;
+
+	if (ctx.audio_frame == null) return ffms::NO_AUDIO_TRACKS~;
+	if (!ctx.audio_frame.is_valid)
+	{
+		ffms::fetch_audio(
+			g_ctx,
+			ctx.audio_buffer.ptr,
+			0,
+			g_ctx.ffms.sample_count,
+			progress_cb,
+		)!;
+		ctx.audio_frame.is_valid = true;
+	}
+	return ctx.audio_frame;
 }
 
 <*

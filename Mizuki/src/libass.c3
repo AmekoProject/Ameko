@@ -114,7 +114,7 @@ fn void fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
 	libass::set_frame_size(ctx.renderer, out.width, out.height);
 	libass::set_storage_size(ctx.renderer, out.width, out.height);
 
-	Image* img = libass::render_frame(ctx.renderer, ctx.track, (CLongLong)timestamp, 0);
+	Image* img = libass::render_frame(ctx.renderer, ctx.track, timestamp, 0);
 
 	while (img)
 	{
@@ -225,7 +225,7 @@ fn Array{AssProfilePoint} profile_subtitles(
 	}
 
 	ctx.profile_points = points.to_array(mem);
-	return (Array{AssProfilePoint}) { .ptr = ctx.profile_points, .length = (CInt)points.len() };
+	return (Array{AssProfilePoint}) { .ptr = ctx.profile_points, .len = (CInt)points.len() };
 }
 
 <*

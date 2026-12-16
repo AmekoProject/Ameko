@@ -112,7 +112,7 @@ extern fn int get_audio(
 alias GetTrackMetadataI = fn ZString(Indexer* indexer, CInt track, ZString key);
 
 // Callbacks
-alias ProgressCallback = fn CInt(CLong current, CLong total, void* _unused);
+alias ProgressCallback = fn CInt(long current, long total, void* _unused);
 
 // Opaque structs
 typedef VideoSource = void*;

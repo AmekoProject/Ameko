@@ -5,7 +5,7 @@ module mizuki;
 struct Array<Type>
 {
 	Type* ptr;
-	int length;
+	int len;
 }
 
 struct BackingVersion

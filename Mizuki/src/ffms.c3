@@ -515,7 +515,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
 	if (tracks.count == 0)
 	{
 		return (Array{TrackInfo}){
-			.length = 0,
+			.len = 0,
 			.ptr = null,
 		};
 	}
@@ -554,7 +554,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
 	ctx.track_info = track_list.to_array(mem);
 	return (Array{TrackInfo}){
 		.ptr = ctx.track_info,
-		.length = (CInt)track_list.size,
+		.len = (CInt)track_list.size,
 	};
 }
 
