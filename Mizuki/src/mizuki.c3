@@ -223,7 +223,7 @@ fn Bitmap* get_visualization_frame_events_view(
 	VisualizationEventsViewParams* params,
 ) @export
 {
-	if (width == 0 || height == 0) return null;
+	if (width <= 0 || height <= 0) return null;
 	
 	return buffers::proc_visualization_frame_events_view(
 		g_ctx,
