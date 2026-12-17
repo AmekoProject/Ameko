@@ -127,10 +127,10 @@ public interface ISourceProvider
     /// <param name="startMs">Time to start at</param>
     /// <param name="videoPlayheadMs">Timestamp of the current video frame</param>
     /// <param name="audioPlayheadMs">Timestamp of the current audio frame</param>
-    /// <param name="style">Audio visualization style</param>
     /// <param name="eventBounds">Array of bounds of events to display, in milliseconds</param>
     /// <param name="eventBoundsLength">Length of the <paramref name="eventBounds"> array</paramref></param>
     /// <param name="selectedEventIndex">Index of the currently-selected event</param>
+    /// <param name="style">Audio visualization style</param>
     /// <returns>Output bitmap</returns>
     unsafe Bitmap* GetVisualizationFrameEventsView(
         int width,
@@ -140,10 +140,10 @@ public interface ISourceProvider
         long startMs,
         long videoPlayheadMs,
         long audioPlayheadMs,
-        AudioVisualizationStyle style,
         long* eventBounds,
         int eventBoundsLength,
-        int selectedEventIndex
+        int selectedEventIndex,
+        AudioVisualizationStyle style
     );
 
     /// <summary>
@@ -153,30 +153,28 @@ public interface ISourceProvider
     /// <param name="height">Height of the generated bitmap</param>
     /// <param name="msPerPixel">Milliseconds per pixel - Horizontal scale</param>
     /// <param name="amplitudeScale">Amplitude scale factor - Vertical scale</param>
-    /// <param name="startTime">Time to start at</param>
-    /// <param name="videoTime">Timestamp of the current video frame</param>
-    /// <param name="audioTime">Timestamp of the current audio frame</param>
-    /// <param name="style">Audio visualization style</param>
-    /// <param name="eventStart">Start time of the active event</param>
-    /// <param name="eventEnd">End time of the active event</param>
+    /// <param name="startMs">Time to start at</param>
+    /// <param name="videoPlayheadMs">Timestamp of the current video frame</param>
+    /// <param name="audioPlayheadMs">Timestamp of the current audio frame</param>
+    /// <param name="eventStartMs">Start time of the active event</param>
+    /// <param name="eventEndMs">End time of the active event</param>
     /// <param name="syllables">Array of syllables</param>
     /// <param name="syllablesLength">Length of the <paramref name="syllables"> array</paramref></param>
-    /// <param name="selectedEventIndex">Index of the currently-selected event</param>
+    /// <param name="style">Audio visualization style</param>
     /// <returns>Output bitmap</returns>
     unsafe Bitmap* GetVisualizationFrameSyllablesView(
         int width,
         int height,
         double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
-        long eventStart,
-        long eventEnd,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
+        long eventStartMs,
+        long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        int selectedEventIndex
+        AudioVisualizationStyle style
     );
 
     /// <summary>

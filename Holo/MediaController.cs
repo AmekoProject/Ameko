@@ -800,10 +800,10 @@ public class MediaController : BindableBase
                     0,
                     0,
                     -1,
-                    AudioVisualizationStyle.Waveform,
                     null,
                     0,
-                    0
+                    0,
+                    AudioVisualizationStyle.Waveform
                 );
             }
 
@@ -1229,10 +1229,10 @@ public class MediaController : BindableBase
                                 VisualizerPositionMs,
                                 videoMid,
                                 audioTime,
-                                VisualizationStyle,
                                 ptr,
                                 _eventBounds.Length,
-                                _activeEvent.Index - 1
+                                _activeEvent.Index - 1,
+                                VisualizationStyle
                             );
                         }
                         break;
@@ -1247,12 +1247,11 @@ public class MediaController : BindableBase
                                 VisualizerPositionMs,
                                 videoMid,
                                 audioTime,
-                                VisualizationStyle,
                                 _activeEvent.Start.TotalMilliseconds,
                                 _activeEvent.End.TotalMilliseconds,
                                 ptr,
                                 _syllables.Length,
-                                _activeEvent.Index - 1
+                                VisualizationStyle
                             );
                         }
                         break;

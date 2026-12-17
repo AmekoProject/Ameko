@@ -84,8 +84,59 @@ struct Bitmap
 	int ref_count;
 }
 
+<* Information about a syllable *>
 struct SyllableInfo
 {
-	long duration;
+	<* Duration of the syllable in milliseconds *>
+	long duration_ms;
+	<* Text content of the syllable *>
 	char[48] text;
+}
+
+<* Parameters to use when rendering an events-view visualization *>
+struct VisualizationEventsViewParams
+{
+	<* Number of milliseconds per pixel (horizontal scale) *>
+	double ms_per_pixel;
+	<* Amplitude scale (vertical scale) *>
+	double amplitude_scale;
+	<* Start position of the view (x=0) in milliseconds *>
+	long start_ms;
+	<* Current video position in milliseconds *>
+	long video_playhead_ms;
+	<* Current audio position in milliseconds (negative to hide) *>
+	long audio_playhead_ms;
+	<* Array of event bounds in milliseconds *>
+	long* event_bounds;
+	<* Length of the event bounds array *>
+	CInt event_bounds_len;
+	<* Index of the selected event *>
+	CInt selected_event_idx;
+	<* Visualization style *>
+	ViewStyle style;
+}
+
+<* Parameters to use when rendering an syllables-view visualization *>
+struct VisualizationSyllablesViewParams
+{
+	<* Number of milliseconds per pixel (horizontal scale) *>
+	double ms_per_pixel;
+	<* Amplitude scale (vertical scale) *>
+	double amplitude_scale;
+	<* Start position of the view (x=0) in milliseconds *>
+	long start_ms;
+	<* Current video position in milliseconds *>
+	long video_playhead_ms;
+	<* Current audio position in milliseconds (negative to hide) *>
+	long audio_playhead_ms;
+	<* Start time of the event in milliseconds *>
+	long event_start_ms;
+	<* End time of the event in milliseconds *>
+	long event_end_ms;
+	<* Array of syllable infos *>
+	SyllableInfo* syllables;
+	<* Length of the syllables array *>
+	CInt syllables_len;
+	<* Visualization style *>
+	ViewStyle style;
 }

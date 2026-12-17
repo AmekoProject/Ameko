@@ -54,29 +54,6 @@ struct State
 	double ms_per_pixel;
 }
 
-<* Parameters to use when rendering an events-view visualization *>
-struct VisualizationEventsViewParams
-{
-	<* Number of milliseconds per pixel (horizontal scale) *>
-	double ms_per_pixel;
-	<* Amplitude scale (vertical scale) *>
-	double amplitude_scale;
-	<* Start position of the view (x=0) in milliseconds *>
-	long start_ms;
-	<* Current video position in milliseconds *>
-	long video_playhead_ms;
-	<* Current audio position in milliseconds (negative to hide) *>
-	long audio_playhead_ms;
-	<* Array of event bounds in milliseconds *>
-	long* event_bounds;
-	<* Length of the event bounds array *>
-	CInt event_bounds_len;
-	<* Index of the selected event *>
-	CInt selected_event_idx;
-	<* Visualization style *>
-	ViewStyle style;
-}
-
 <*
  Render the events view
  @param g_ctx : `context to use`
@@ -113,14 +90,14 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 		draw_selection_shading(bmp, view, params.event_bounds[params.selected_event_idx * 2], params.event_bounds[params.selected_event_idx * 2 + 1]);
 	}
 
-	// Draw hashes for seconds and quarter-seconds
-	draw_time_scale(bmp, view);
-
 	// Draw keyframes
 	if (g_ctx.ffms.kf_timecodes)
 	{
 		draw_keyframes(bmp, view, g_ctx.ffms.kf_timecodes);
 	}
+
+	// Draw hashes for seconds and quarter-seconds
+	draw_time_scale(bmp, view);
 
 	// Draw the audio spectrum
 	switch (params.style)
@@ -133,6 +110,66 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 
 	// Draw event bounds over the spectrum
 	draw_event_bounds(bmp, view, params.event_bounds, params.event_bounds_len, params.selected_event_idx);
+
+	// Draw playheads
+	draw_playhead(bmp, view, params.video_playhead_ms, Playhead.VIDEO);
+
+	if (params.audio_playhead_ms < 0) return; // -1 hides audio playhead
+	draw_playhead(bmp, view, params.audio_playhead_ms, Playhead.AUDIO);
+}
+
+<*
+ Render the syllables view
+ @param g_ctx : `context to use`
+ @param bmp : `bitmap to draw on`
+ @param [in] params : `visualization parameters`
+*>
+fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSyllablesViewParams* params)
+{
+	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
+	if (!g_ctx.ffms.has_audio) return;
+
+	short[] audio   = g_ctx.buffers.audio_buffer;
+	bool is_stereo  = g_ctx.ffms.channel_count == 2;
+	int sample_rate = g_ctx.ffms.sample_rate;
+	if (audio.ptr == null || sample_rate == 0) return;
+
+	sz effective_array_len = is_stereo ? audio.len / 2 : audio.len;
+	State view             = prepare_state(
+		bmp,
+		params.ms_per_pixel,
+		params.start_ms,
+		effective_array_len,
+		sample_rate,
+	);
+
+	int total_bytes = bmp.height * bmp.pitch;
+
+	// Clear the bitmap
+	mem::set(bmp.data, 0, total_bytes);
+
+	// Draw selection shading behind everything else
+	draw_selection_shading(bmp, view, params.event_start_ms, params.event_end_ms);
+
+	// Draw hashes for seconds and quarter-seconds
+	draw_time_scale(bmp, view);
+
+	// Draw the audio spectrum
+	switch (params.style)
+	{
+		case WAVEFORM:
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+		case SPECTRUM:
+			break;
+	}
+
+	// Draw event bounds over the spectrum
+	draw_event_bound(bmp, view, params.event_start_ms, params.event_end_ms, false);
+
+	// Draw syllable positions
+	draw_syllable_positions(bmp, view, params);
+
+	// Draw syllable text
 
 	// Draw playheads
 	draw_playhead(bmp, view, params.video_playhead_ms, Playhead.VIDEO);
@@ -330,6 +367,30 @@ fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_
 }
 
 <*
+ Draw syllable boundary positions
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param params : `visualization parameters`
+*>
+fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params)
+{
+	if (params.syllables_len < 1) return;
+	if (params.event_end_ms <= params.event_start_ms) return;
+	if (params.event_end_ms < view.start_ms || params.event_start_ms > view.end_ms) return;
+
+	long rolling_start_time = params.event_start_ms + params.syllables[0].duration_ms;
+	for (sz i = 1; i < params.syllables_len; i++)
+	{
+		if (rolling_start_time >= params.event_end_ms || rolling_start_time >= view.end_ms) break;
+
+		long delta = rolling_start_time - view.start_ms;
+		int x = (int)(delta / view.ms_per_pixel);
+
+		draw_dashed_v(bmp, x, view.gutter_half, view.bmp_height - view.gutter_half, 6, 4, Color.KEYFRAME);
+	}
+}
+
+<*
  Draw a playhead indicating the current video/audio time
  @param bmp : `bitmap to draw on`
  @param view : `visualization state`
@@ -495,5 +556,45 @@ fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color)
 	{
 		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
 		*px = (uint)color;
+	}
+}
+
+<*
+ Draw a 1-pixel wide vertical dashed line
+ @param bmp : `bitmap to draw on`
+ @param x : `x-coordinate to draw the line at`
+ @param y1 : `y-coordinate to start the line at`
+ @param y2 : `y-coordinate to end the line at (inclusive)`
+ @param dash_px : `length of the dash in pixels`
+ @param gap_px : `length of the gap between dashes in pixels`
+ @param color : `color to make the line`
+*>
+fn void draw_dashed_v(Bitmap* bmp, int x, int y1, int y2, int dash_px, int gap_px, Color color)
+{
+	if (y1 > y2) @swap(y1, y2);
+	for (int y_start = y1; y_start < y2; y_start += dash_px + gap_px)
+	{
+		int y_end = math::min(y_start + dash_px, y2);
+		draw_line_v(bmp, x, y_start, y_end, color);
+	}
+}
+
+<*
+ Draw a 1-pixel tall horizontal dashed line
+ @param bmp : `bitmap to draw on`
+ @param y : `y-coordinate to draw the line at`
+ @param x1 : `x-coordinate to start the line at`
+ @param x2 : `x-coordinate to end the line at (inclusive)`
+ @param dash_px : `length of the dash in pixels`
+ @param gap_px : `length of the gap between dashes in pixels`
+ @param color : `color to make the line`
+*>
+fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_px, Color color)
+{
+	if (x1 > x2) @swap(x1, x2);
+	for (int x_start = x1; x_start < x2; x_start += dash_px + gap_px)
+	{
+		int x_end = math::min(x_start + dash_px, x2);
+		draw_line_h(bmp, y, x_start, x_end, color);
 	}
 }

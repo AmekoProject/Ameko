@@ -235,6 +235,23 @@ fn Bitmap* proc_visualization_frame_events_view(GlobalContext* g_ctx, int width,
 }
 
 <*
+ Proc a syllables-view visualization frame
+ @param g_ctx : `context to use`
+ @param width : `width of the visualization`
+ @param height : `height of the visualization`
+ @param [in] params : `visualization parameters`
+ @return `pointer to the rendered frame`
+*>
+fn Bitmap* proc_visualization_frame_syllables_view(GlobalContext* g_ctx, int width, int height, VisualizationSyllablesViewParams* params)
+{
+	BuffersContext* ctx = &g_ctx.buffers;
+	Bitmap* result      = get_or_create_visualization_frame(ctx, width, height);
+
+	visualization::render_syllables_view(g_ctx, result, params);
+	return result;
+}
+
+<*
  Load the audio file into a buffer
  @param g_ctx : `context to use`
  @param progress_cb : `progress callback (optional)`

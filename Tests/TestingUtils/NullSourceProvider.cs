@@ -107,10 +107,10 @@ public unsafe class NullSourceProvider : ISourceProvider
         long startMs,
         long videoPlayheadMs,
         long audioPlayheadMs,
-        AudioVisualizationStyle style,
         long* eventBounds,
         int eventBoundsLength,
-        int selectedEventIndex
+        int selectedEventIndex,
+        AudioVisualizationStyle style
     )
     {
         return null;
@@ -122,15 +122,14 @@ public unsafe class NullSourceProvider : ISourceProvider
         int height,
         double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
-        long eventStart,
-        long eventEnd,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
+        long eventStartMs,
+        long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        int selectedEventIndex
+        AudioVisualizationStyle style
     )
     {
         return null;

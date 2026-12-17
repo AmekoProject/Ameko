@@ -232,10 +232,10 @@ public unsafe class MizukiSourceProvider(
         long startMs,
         long videoPlayheadMs,
         long audioPlayheadMs,
-        AudioVisualizationStyle style,
         long* eventBounds,
         int eventBoundsLength,
-        int selectedEventIndex
+        int selectedEventIndex,
+        AudioVisualizationStyle style
     )
     {
         var vizParams = new VisualizationEventsViewParams
@@ -259,33 +259,30 @@ public unsafe class MizukiSourceProvider(
         int height,
         double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
-        long eventStart,
-        long eventEnd,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
+        long eventStartMs,
+        long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        int selectedEventIndex
+        AudioVisualizationStyle style
     )
     {
-        return External.GetVisualizationFrameSyllablesView(
-            _context,
-            width,
-            height,
-            msPerPixel,
-            amplitudeScale,
-            startTime,
-            videoTime,
-            audioTime,
-            (int)style,
-            eventStart,
-            eventEnd,
-            syllables,
-            syllablesLength,
-            selectedEventIndex
-        );
+        var vizParams = new VisualizationSyllablesViewParams
+        {
+            MsPerPixel = msPerPixel,
+            AmplitudeScale = amplitudeScale,
+            StartMs = startMs,
+            VideoPlayheadMs = videoPlayheadMs,
+            AudioPlayheadMs = audioPlayheadMs,
+            EventStartMs = eventStartMs,
+            EventEndMs = eventEndMs,
+            Syllables = syllables,
+            SyllablesLength = syllablesLength,
+            ViewStyle = (int)style,
+        };
+        return External.GetVisualizationFrameSyllablesView(_context, width, height, in vizParams);
     }
 
     /// <inheritdoc />
@@ -553,22 +550,12 @@ internal static unsafe partial class External
         in VisualizationEventsViewParams viewParams
     );
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_visualization_frame_syllables_view")]
     internal static unsafe partial Bitmap* GetVisualizationFrameSyllablesView(
         GlobalContext* context,
         int width,
         int height,
-        double msPerPixel,
-        double amplitudeScale,
-        long startTime,
-        long frameTime,
-        long audioTime,
-        int style,
-        long eventStart,
-        long eventEnd,
-        SyllableInfo* syllables,
-        int syllablesLength,
-        int selectedEventIndex
+        in VisualizationSyllablesViewParams viewParams
     );
 
     [LibraryImport("mizuki", EntryPoint = "mizuki__get_frame_count")]

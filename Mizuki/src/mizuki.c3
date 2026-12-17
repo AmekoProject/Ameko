@@ -234,6 +234,31 @@ fn Bitmap* get_visualization_frame_events_view(
 }
 
 <*
+ Get a syllables-view visualization frame
+ @param [&in] g_ctx : `context to use`
+ @param width : `width of the frame in pixels`
+ @param height : `height of the frame in pixels`
+ @param [&in] params : `visualization parameters`
+ @return `pointer to the rendered frame`
+*>
+fn Bitmap* get_visualization_frame_syllables_view(
+	GlobalContext* g_ctx,
+	CInt width,
+	CInt height,
+	VisualizationSyllablesViewParams* params,
+) @export
+{
+	if (width <= 0 || height <= 0) return null;
+	
+	return buffers::proc_visualization_frame_syllables_view(
+		g_ctx,
+		width,
+		height,
+		params,
+	);
+}
+
+<*
  Get information about audio tracks
  @param [&in] g_ctx : `context to use`
  @param file_name : `path to the file to investigate`
