@@ -488,9 +488,6 @@ internal static unsafe partial class External
     [LibraryImport("mizuki", EntryPoint = "mizuki__close_audio")]
     internal static partial int CloseAudio(GlobalContext* context);
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial int LoadKeyframes(GlobalContext* context, string fileName);
-
     [LibraryImport(
         "mizuki",
         EntryPoint = "mizuki__get_audio_track_info",
@@ -581,6 +578,13 @@ internal static unsafe partial class External
 
     [LibraryImport("mizuki", EntryPoint = "mizuki__get_sample_count")]
     internal static partial long GetSampleCount(GlobalContext* context);
+
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__load_keyframes",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
+    internal static partial int LoadKeyframes(GlobalContext* context, string fileName);
 
     [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);

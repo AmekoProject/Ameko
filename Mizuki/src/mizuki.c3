@@ -3,6 +3,7 @@
 module mizuki;
 
 import std;
+import mizuki::keyframes;
 import mizuki::context;
 import mizuki::ffms;
 
@@ -377,4 +378,20 @@ fn CInt get_sample_rate(GlobalContext* g_ctx) @export
 fn long get_sample_count(GlobalContext* g_ctx) @export
 {
 	return g_ctx.ffms.sample_count;
+}
+
+<*
+ Load a keyframes file
+ @param [&in] g_ctx : `context to use`
+ @return `0 on success`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn CInt load_keyframes(GlobalContext* g_ctx, ZString file_name) @export
+{
+	if (catch ex = keyframes::load(g_ctx, file_name))
+	{
+		return keyframes::get_error_code(ex);
+	}
+	return 0;
 }
