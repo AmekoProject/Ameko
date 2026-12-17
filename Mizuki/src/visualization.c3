@@ -3,7 +3,9 @@
 module mizuki::visualization;
 
 import std::math;
+import std::io;
 import mizuki::context;
+import mizuki::font;
 import tekuplus;
 
 <* Size of a color in bytes *>
@@ -170,6 +172,7 @@ fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSy
 	draw_syllable_positions(bmp, view, params);
 
 	// Draw syllable text
+	draw_syllable_text(bmp, view, params);
 
 	// Draw playheads
 	draw_playhead(bmp, view, params.video_playhead_ms, Playhead.VIDEO);
@@ -384,9 +387,62 @@ fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesV
 		if (rolling_start_time >= params.event_end_ms || rolling_start_time >= view.end_ms) break;
 
 		long delta = rolling_start_time - view.start_ms;
-		int x = (int)(delta / view.ms_per_pixel);
+		int x      = (int)(delta / view.ms_per_pixel);
 
 		draw_dashed_v(bmp, x, view.gutter_half, view.bmp_height - view.gutter_half, 6, 4, Color.KEYFRAME);
+		
+		rolling_start_time += params.syllables[i].duration_ms;
+	}
+}
+
+fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params)
+{
+	if (params.syllables_len < 1) return;
+	if (params.event_end_ms <= params.event_start_ms) return;
+	if (params.event_end_ms < view.start_ms || params.event_start_ms > view.end_ms) return;
+
+	// "Fake" syllable
+	if (params.syllables_len == 1)
+	{
+		SyllableInfo syl = params.syllables[0];
+		String text = ((ZString)&syl.text).str_view();
+		if (text.len == 0) return;
+
+		int event_start_x = (int)math::max(0d, ((double)(params.event_start_ms - view.start_ms) / view.ms_per_pixel) - 1);
+		int event_end_x = (int)math::min((double)view.bmp_width, ((double)(params.event_end_ms - view.start_ms) / view.ms_per_pixel) + 1);
+		if (event_start_x >= event_end_x) return;
+
+		int x = (int)(((params.event_start_ms + ((double)(params.event_end_ms - params.event_start_ms) / 2.0)) - view.start_ms) / view.ms_per_pixel);
+		int lx = center_label(math::clamp(x, 0, view.bmp_width), text);
+
+		draw_clipped_text(bmp, lx, view.gutter_height + 2, event_start_x, event_end_x, text, Color.SYL_TEXT);
+		return;
+	}
+
+	// "Real" syllables
+	long rolling_start_time = params.event_start_ms;
+	for (sz i = 0; i < params.syllables_len; i++)
+	{
+		SyllableInfo syl = params.syllables[i];
+		if (syl.duration_ms <= 0) continue;
+
+		long syl_start_time = rolling_start_time;
+		long syl_end_time = rolling_start_time + syl.duration_ms;
+		rolling_start_time = syl_end_time;
+
+		if (syl_start_time >= params.event_end_ms || syl_start_time >= view.end_ms || syl_end_time < view.start_ms) continue;
+		String text = ((ZString)&syl.text).str_view();
+		if (text.len == 0) continue;
+
+		// Visible boundaries of the syl
+		int syl_start_x = (int)math::max(0d, ((double)(syl_start_time - view.start_ms) / view.ms_per_pixel) - 1);
+		int syl_end_x = (int)math::min((double)view.bmp_width, ((double)(syl_end_time - view.start_ms) / view.ms_per_pixel) + 1);
+		if (syl_start_x >= syl_end_x) continue;
+
+		int x = (int)(((syl_start_time + ((double)(syl_end_time - syl_start_time) / 2.0)) - view.start_ms) / view.ms_per_pixel);
+		int lx = center_label(math::max(0, x), text);
+
+		draw_clipped_text(bmp, lx, view.gutter_height + 2, syl_start_x, syl_end_x, text, Color.SYL_TEXT);
 	}
 }
 
@@ -437,7 +493,7 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
 		start_ms = 0;
 	}
 
-	return (State){
+	return {
 		.bmp_width = bmp.width,
 		.bmp_height = bmp.height,
 		.bmp_mid = bmp.height / 2,
@@ -502,10 +558,10 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 			}
 		}
 
-		int mid   = view.wfv_mid;
+		int mid      = view.wfv_mid;
 		int center_y = view.gutter_height + view.wfv_mid;
-		int min_y = center_y - (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
-		int max_y = center_y - (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
+		int min_y    = center_y - (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
+		int max_y    = center_y - (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
 
 		draw_line_v(bmp, x, min_y, max_y, Color.WAVEFORM);
 	}
@@ -597,4 +653,109 @@ fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_p
 		int x_end = math::min(x_start + dash_px, x2);
 		draw_line_h(bmp, y, x_start, x_end, color);
 	}
+}
+
+<*
+ Draw a string
+ @param bmp : `bitmap to draw on`
+ @param x : `x position to start at`
+ @param y : `y position`
+ @param text : `text to draw`
+ @param color : `color to draw the text in`
+*>
+fn void draw_text(Bitmap* bmp, int x, int y, String text, Color color)
+{
+	int cx = x;
+	StringIterator it = text.iterator();
+	while (try codepoint = it.next())
+	{
+		if (cx > bmp.width) break;
+		Glyph glyph = font::lookup(codepoint);
+		draw_glyph(bmp, cx, y, glyph, color);
+		cx += glyph.width + 1;
+	}
+}
+
+<*
+ Draw a string clipped between minimim and maximum x values
+ @param bmp : `bitmap to draw on`
+ @param x : `x position to start at`
+ @param y : `y position`
+ @param min_x : `left bound`
+ @param max_x : `right bound`
+ @param text : `text to draw`
+ @param color : `color to draw the text in`
+*>
+fn void draw_clipped_text(Bitmap* bmp, int x, int y, int min_x, int max_x, String text, Color color)
+{
+	int cx = x;
+	StringIterator it = text.iterator();
+	while (try codepoint = it.next())
+	{
+		Glyph glyph = font::lookup(codepoint);
+		if (cx + glyph.width >= max_x) return;
+
+		if (cx >= min_x) draw_glyph(bmp, cx, y, glyph, color);
+		cx += glyph.width + 1;
+	}
+}
+
+<*
+ Draw a glyph
+ @param bmp : `bitmap to draw on`
+ @param x : `x position`
+ @param y : `y position`
+ @param glyph : `glyph to draw`
+ @param color : `color to draw the glyph in`
+ @require tekuplus::GLYPH_HEIGHT <= 16 : `font must be 16 or fewer pixels tall`
+*>
+fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color)
+{
+	foreach (int col, ushort bits : glyph.columns[:glyph.width])
+	{
+		int px = x + col;
+		if (px < 0) continue;
+		if (px >= bmp.width) break;
+
+		for (int row = 0; row < (int)tekuplus::GLYPH_HEIGHT; row++)
+		{
+			int py = y + row;
+			if (py < 0) continue;
+			if (py >= bmp.height) break;
+
+			// Column-major: bit 0 = top pixel of the column
+			ushort mask = 1 << row;
+			if ((bits & mask) != 0)
+			{
+				char* row_ptr = bmp.data + (py * bmp.pitch);
+				*(uint*)(row_ptr + px * COLOR_SIZE) = (uint)color;
+			}
+		}
+	}
+}
+
+<*
+ Calculate the left x position as to center a label on the given x position
+ @param x : `desired center x position`
+ @param text : `text to center`
+ @return `left x position to start drawing from`
+*>
+fn int center_label(int x, String text)
+{
+	int width = 0;
+	int n = 0;
+	StringIterator it = text.iterator();
+	
+	while (try codepoint = it.next())
+	{
+		Glyph glyph = font::lookup(codepoint);
+		width += glyph.width;
+		n++;
+	}
+
+	// Account for gaps
+	if (n > 0) width += n - 1;
+
+	int half = width / 2;
+	return (half > x) ? 0 : x - half;
 }

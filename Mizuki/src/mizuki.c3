@@ -224,7 +224,7 @@ fn Bitmap* get_visualization_frame_events_view(
 ) @export
 {
 	if (width <= 0 || height <= 0) return null;
-	
+
 	return buffers::proc_visualization_frame_events_view(
 		g_ctx,
 		width,
@@ -249,7 +249,7 @@ fn Bitmap* get_visualization_frame_syllables_view(
 ) @export
 {
 	if (width <= 0 || height <= 0) return null;
-	
+
 	return buffers::proc_visualization_frame_syllables_view(
 		g_ctx,
 		width,
@@ -267,7 +267,7 @@ fn Bitmap* get_visualization_frame_syllables_view(
 fn Array{TrackInfo} get_audio_track_info(GlobalContext* g_ctx, ZString file_name) @export
 {
 	Array{TrackInfo}? result = ffms::get_audio_track_info(g_ctx, file_name);
-	if (catch result) return (Array{TrackInfo}){ .ptr = null, .len = 0 };
+	if (catch result) return { .ptr = null, .len = 0 };
 	return result;
 }
 
@@ -292,7 +292,7 @@ fn CInt get_frame_count(GlobalContext* g_ctx) @export
 *>
 fn Array{long} get_timecodes(GlobalContext* g_ctx) @export
 {
-	return (Array{long}){
+	return {
 		.ptr = g_ctx.ffms.timecodes.ptr,
 		.len = g_ctx.ffms.timecodes.len,
 	};
@@ -307,7 +307,7 @@ fn Array{long} get_timecodes(GlobalContext* g_ctx) @export
 *>
 fn Array{long} get_midcodes(GlobalContext* g_ctx) @export
 {
-	return (Array{long}){
+	return {
 		.ptr = g_ctx.ffms.midcodes.ptr,
 		.len = g_ctx.ffms.midcodes.len,
 	};
@@ -322,7 +322,7 @@ fn Array{long} get_midcodes(GlobalContext* g_ctx) @export
 *>
 fn Array{long} get_frame_intervals(GlobalContext* g_ctx) @export
 {
-	return (Array{long}){
+	return {
 		.ptr = g_ctx.ffms.frame_intervals.ptr,
 		.len = g_ctx.ffms.frame_intervals.len,
 	};
@@ -337,7 +337,7 @@ fn Array{long} get_frame_intervals(GlobalContext* g_ctx) @export
 *>
 fn Array{CInt} get_keyframes(GlobalContext* g_ctx) @export
 {
-	return (Array{CInt}){
+	return {
 		.ptr = g_ctx.ffms.keyframes.ptr,
 		.len = g_ctx.ffms.keyframes.len,
 	};
@@ -378,4 +378,3 @@ fn long get_sample_count(GlobalContext* g_ctx) @export
 {
 	return g_ctx.ffms.sample_count;
 }
-
