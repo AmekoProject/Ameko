@@ -496,7 +496,11 @@ internal static unsafe partial class External
     [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int LoadKeyframes(GlobalContext* context, string fileName);
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__get_audio_track_info",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
     internal static partial UnmanagedArray GetAudioTrackInfo(
         GlobalContext* context,
         string fileName

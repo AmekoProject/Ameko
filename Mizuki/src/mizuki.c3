@@ -234,6 +234,19 @@ fn Bitmap* get_visualization_frame_events_view(
 }
 
 <*
+ Get information about audio tracks
+ @param [&in] g_ctx : `context to use`
+ @param file_name : `path to the file to investigate`
+ @return `array of audio track info structs`
+*>
+fn Array{TrackInfo} get_audio_track_info(GlobalContext* g_ctx, ZString file_name) @export
+{
+	Array{TrackInfo}? result = ffms::get_audio_track_info(g_ctx, file_name);
+	if (catch result) return (Array{TrackInfo}){ .ptr = null, .len = 0 };
+	return result;
+}
+
+<*
  Get the number of frames in the video
  @param [&in] g_ctx : `context to use`
  @return `number of frames`

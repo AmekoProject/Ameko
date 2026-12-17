@@ -756,7 +756,7 @@ public class IoService(
             }
             progressCallback?.Invoke(0, 1); // Reset
 
-            // TODO var audioTask = OpenAudioFileAsync(uri, workspace, progressCallback);
+            var audioTask = OpenAudioFileAsync(uri, workspace, progressCallback);
 
             // Resolution check
             var resTask = ConfigureLayoutResolution(workspace);
@@ -766,9 +766,7 @@ public class IoService(
 
             // Wait for all tasks to complete.
             // This allows the audio to load in the background while the resolution prompt is open
-            await Task.WhenAll(
-                resTask /*, audioTask*/
-            );
+            await Task.WhenAll(resTask, audioTask);
             return true;
         }
         catch (Exception ex)
