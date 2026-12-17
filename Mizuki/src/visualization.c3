@@ -92,14 +92,14 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 		draw_selection_shading(bmp, view, params.event_bounds[params.selected_event_idx * 2], params.event_bounds[params.selected_event_idx * 2 + 1]);
 	}
 
+	// Draw hashes for seconds and quarter-seconds
+	draw_time_scale(bmp, view);
+
 	// Draw keyframes
 	if (g_ctx.ffms.kf_timecodes)
 	{
 		draw_keyframes(bmp, view, g_ctx.ffms.kf_timecodes);
 	}
-
-	// Draw hashes for seconds and quarter-seconds
-	draw_time_scale(bmp, view);
 
 	// Draw the audio spectrum
 	switch (params.style)
@@ -241,7 +241,7 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 	bool can_draw_labels  = view.gutter_half >= (int)tekuplus::GLYPH_HEIGHT;
 	bool can_draw_qlabels = can_draw_labels && pixels_per_sec > 115.0;
 
-	// TODO: char[16] label_buffer = {};
+	char[16] label_buffer = {};
 
 	double t = math::ceil(view.start_ms / 1000.0) * 1000.0;
 	for (; t <= view.end_ms; t += 1000.0)
@@ -255,7 +255,9 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 
 		if (can_draw_labels)
 		{
-			// TODO: draw labels
+			String label = format_seconds(&label_buffer, (long)t);
+			int lx = center_label(x, label);
+			draw_text(bmp, lx, 0, label, Color.SECONDS);
 		}
 	}
 
@@ -274,7 +276,9 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 
 		if (can_draw_qlabels)
 		{
-			// TODO: draw labels
+			String label = format_qtr_seconds(&label_buffer, (long)t);
+			int lx = center_label(x, label);
+			draw_text(bmp, lx, 0, label, Color.QTR_SECONDS);
 		}
 	}
 }
@@ -395,6 +399,12 @@ fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesV
 	}
 }
 
+<*
+ Draw syllable inner text at the center of the syllable
+ @param bmp : `bitmap to draw on`
+ @param view : `visualization state`
+ @param params : `visualization parameters`
+*>
 fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params)
 {
 	if (params.syllables_len < 1) return;
@@ -758,4 +768,42 @@ fn int center_label(int x, String text)
 
 	int half = width / 2;
 	return (half > x) ? 0 : x - half;
+}
+
+<*
+ Format a time in (h:)mm:ss format
+ @param buffer : `buffer to write into`
+ @param total_ms : `total milliseconds to format`
+ @return `string wrapper around the buffer`
+*>
+fn String format_seconds(char[] buffer, long total_ms)
+{
+	if (total_ms == 0) return (String)io::bprintf(buffer, "0") ?? "";
+
+	long total_secs = (long)math::round(total_ms / 1000.0);
+	long hours = total_secs / 3600;
+	long minutes = (total_secs % 3600) / 60;
+	long seconds = total_secs % 60;
+	
+	if (hours > 0)
+	{
+		return (String)io::bprintf(buffer, "%d:%02d:%02d", hours, minutes, seconds) ?? "";
+	}
+
+	return (String)io::bprintf(buffer, "%02d:%02d", minutes, seconds) ?? "";
+}
+
+<*
+ Format a time in quarter-seconds
+ @param buffer : `buffer to write into`
+ @param total_ms : `total milliseconds to format`
+ @return `string wrapper around the buffer`
+*>
+fn String format_qtr_seconds(char[] buffer, long total_ms)
+{
+	double rem = total_ms % 1000.0;
+
+	if (rem < 375.0) return (String)io::bprintf(buffer, ".25") ?? "";
+	if (rem < 625.0) return (String)io::bprintf(buffer, ".50") ?? "";
+	return (String)io::bprintf(buffer, ".75") ?? "";
 }
