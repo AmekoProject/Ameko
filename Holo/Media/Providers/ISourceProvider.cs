@@ -122,11 +122,11 @@ public interface ISourceProvider
     /// </summary>
     /// <param name="width">Width of the generated bitmap</param>
     /// <param name="height">Height of the generated bitmap</param>
-    /// <param name="pixelsPerMs">Pixels per millisecond - Horizontal scale</param>
+    /// <param name="msPerPixel">Pixels per millisecond - Horizontal scale</param>
     /// <param name="amplitudeScale">Amplitude scale factor - Vertical scale</param>
-    /// <param name="startTime">Time to start at</param>
-    /// <param name="videoTime">Timestamp of the current video frame</param>
-    /// <param name="audioTime">Timestamp of the current audio frame</param>
+    /// <param name="startMs">Time to start at</param>
+    /// <param name="videoPlayheadMs">Timestamp of the current video frame</param>
+    /// <param name="audioPlayheadMs">Timestamp of the current audio frame</param>
     /// <param name="style">Audio visualization style</param>
     /// <param name="eventBounds">Array of bounds of events to display, in milliseconds</param>
     /// <param name="eventBoundsLength">Length of the <paramref name="eventBounds"> array</paramref></param>
@@ -135,11 +135,11 @@ public interface ISourceProvider
     unsafe Bitmap* GetVisualizationFrameEventsView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
         AudioVisualizationStyle style,
         long* eventBounds,
         int eventBoundsLength,
@@ -151,7 +151,7 @@ public interface ISourceProvider
     /// </summary>
     /// <param name="width">Width of the generated bitmap</param>
     /// <param name="height">Height of the generated bitmap</param>
-    /// <param name="pixelsPerMs">Pixels per millisecond - Horizontal scale</param>
+    /// <param name="msPerPixel">Milliseconds per pixel - Horizontal scale</param>
     /// <param name="amplitudeScale">Amplitude scale factor - Vertical scale</param>
     /// <param name="startTime">Time to start at</param>
     /// <param name="videoTime">Timestamp of the current video frame</param>
@@ -166,7 +166,7 @@ public interface ISourceProvider
     unsafe Bitmap* GetVisualizationFrameSyllablesView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
         long startTime,
         long videoTime,

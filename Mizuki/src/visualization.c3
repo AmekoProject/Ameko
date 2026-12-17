@@ -18,7 +18,7 @@ constset Color : uint
 	SECONDS           = 0xffa0a0a8,
 	EVENT_DEACTIVATED = 0xffa0a0a8,
 	EVENT_ACTIVATED   = 0xffa78bfa,
-	EVENT_SHADE       = 0xffa78bfa,
+	EVENT_SHADE       = 0xff2a1d4d,
 	EVENT_START       = 0xffa3e635,
 	EVENT_END         = 0xffa3e635,
 	SYL_TEXT          = 0xffffffff,
@@ -442,8 +442,9 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 		}
 
 		int mid   = view.wfv_mid;
-		int min_y = (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
-		int max_y = (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
+		int center_y = view.gutter_height + view.wfv_mid;
+		int min_y = center_y - (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
+		int max_y = center_y - (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
 
 		draw_line_v(bmp, x, min_y, max_y, Color.WAVEFORM);
 	}

@@ -227,39 +227,37 @@ public unsafe class MizukiSourceProvider(
     public Bitmap* GetVisualizationFrameEventsView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
         AudioVisualizationStyle style,
         long* eventBounds,
         int eventBoundsLength,
         int selectedEventIndex
     )
     {
-        return null; // TODO
-        // return External.GetVisualizationFrameEventsView(
-        //     _context,
-        //     width,
-        //     height,
-        //     pixelsPerMs,
-        //     amplitudeScale,
-        //     startTime,
-        //     videoTime,
-        //     audioTime,
-        //     (int)style,
-        //     eventBounds,
-        //     eventBoundsLength,
-        //     selectedEventIndex
-        // );
+        var vizParams = new VisualizationEventsViewParams
+        {
+            MsPerPixel = msPerPixel,
+            AmplitudeScale = amplitudeScale,
+            StartMs = startMs,
+            VideoPlayheadMs = videoPlayheadMs,
+            AudioPlayheadMs = audioPlayheadMs,
+            EventBounds = eventBounds,
+            EventBoundsLength = eventBoundsLength,
+            SelectedEventIndex = selectedEventIndex,
+            ViewStyle = (int)style,
+        };
+        return External.GetVisualizationFrameEventsView(_context, width, height, in vizParams);
     }
 
     /// <inheritdoc />
     public Bitmap* GetVisualizationFrameSyllablesView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
         long startTime,
         long videoTime,
@@ -276,7 +274,7 @@ public unsafe class MizukiSourceProvider(
             _context,
             width,
             height,
-            pixelsPerMs,
+            msPerPixel,
             amplitudeScale,
             startTime,
             videoTime,
@@ -552,7 +550,7 @@ internal static unsafe partial class External
         GlobalContext* context,
         int width,
         int height,
-        VisualizationEventsViewParams* viewParams
+        in VisualizationEventsViewParams viewParams
     );
 
     [LibraryImport("mizuki")]
@@ -560,7 +558,7 @@ internal static unsafe partial class External
         GlobalContext* context,
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
         long startTime,
         long frameTime,

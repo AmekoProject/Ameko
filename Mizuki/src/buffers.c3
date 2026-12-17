@@ -90,15 +90,11 @@ fn void free_audio_buffer(GlobalContext* g_ctx)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
 
-	if (ctx.audio_frame)
-	{
-		mem::free(ctx.audio_frame.data);
-		mem::free(ctx.audio_frame);
-	}
-	if (ctx.audio_buffer)
-	{
-		mem::free(ctx.audio_buffer);
-	}
+	mem::free(ctx.audio_frame);
+	ctx.audio_frame = null;
+	
+	mem::free(ctx.audio_buffer);
+	ctx.audio_buffer = {};
 }
 
 <*

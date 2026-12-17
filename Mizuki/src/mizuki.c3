@@ -215,8 +215,6 @@ fn AudioFrame* get_audio(GlobalContext* g_ctx, ProgressCallback progress_cb) @ex
  @param height : `height of the frame in pixels`
  @param [&in] params : `visualization parameters`
  @return `pointer to the rendered frame`
-
- @require width > 0, height > 0 : `frame must have a non-zero size`
 *>
 fn Bitmap* get_visualization_frame_events_view(
 	GlobalContext* g_ctx,
@@ -225,6 +223,8 @@ fn Bitmap* get_visualization_frame_events_view(
 	VisualizationEventsViewParams* params,
 ) @export
 {
+	if (width == 0 || height == 0) return null;
+	
 	return buffers::proc_visualization_frame_events_view(
 		g_ctx,
 		width,
