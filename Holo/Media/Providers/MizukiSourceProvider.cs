@@ -88,7 +88,7 @@ public unsafe class MizukiSourceProvider(
             return -1;
         }
 
-        // TODO: External.SetLoggerCallback(LogDelegate);
+        External.SetLogCallback(LogDelegate);
         var result = External.Initialize();
 
         if (result == 0) // OK
@@ -603,8 +603,8 @@ internal static unsafe partial class External
     )]
     internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);
 
-    [LibraryImport("mizuki")]
-    internal static partial void SetLoggerCallback(LogCallback callback);
+    [LibraryImport("mizuki", EntryPoint = "mizuki__set_log_callback")]
+    internal static partial void SetLogCallback(LogCallback callback);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void LogCallback(int level, nint message);

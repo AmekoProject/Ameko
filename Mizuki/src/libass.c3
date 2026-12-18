@@ -5,6 +5,7 @@ module mizuki::libass;
 import std::collections;
 import std::time;
 import std::io;
+import mizuki::log;
 import mizuki::fnv;
 import mizuki::context;
 import c;
@@ -271,12 +272,18 @@ fn bool validate_hash(GlobalContext* g_ctx, SubtitleFrame* frame)
 	return ctx.current_hash != 0 && ctx.current_hash == frame.hash;
 }
 
+<*
+ Format libass log messages and pass to log callback
+*>
 fn void on_ass_msg(CInt level, ZString format, args..., void* data)
 {
+	if (level >= 4) return; // skip lower-level messages
+
 	char[1024] buffer;
 	CInt len = c::libc::vsnprintf(&buffer, buffer.len, format, args);
 	if (len <= 0) return;
-	// TODO: log
+	
+	log::error((String)&buffer);
 }
 
 <*

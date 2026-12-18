@@ -9,6 +9,7 @@ import mizuki::libass;
 import mizuki::ffms;
 import mizuki::visualization;
 import mizuki::context;
+import mizuki::log;
 
 const int MAX_VIZ_BUFFERS = 16;
 
@@ -201,7 +202,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	// Fallback scenario - cache is full and no buffers are free
 	if (result == null)
 	{
-		// TODO: warn
+		log::warn("Buffer pool exhausted and no free buffers!");
 		FrameGroup* reference = buffers.get(0); // Clone geometry from the first buffer
 		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
 		buffers.push_front(result);
@@ -211,7 +212,9 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	// Populate the frame
 	if (catch ffms_err = ffms::fetch_frame(g_ctx, frame_number, result.video_frame))
 	{
-		return null; // TODO
+		char[128] buffer;
+		log::error((String)io::bprintf(&buffer, "FFMS fetch_frame error: %s", ffms_err) ?? "");
+		return null;
 	}
 	libass::fetch_frame(g_ctx, timestamp, result.subtitle_frame);
 	return result;
@@ -438,7 +441,7 @@ fn Bitmap* get_or_create_visualization_frame(BuffersContext* ctx, int width, int
 	}
 
 	// No room and no free buffers - make a new one but this scenario is Not Good!!
-	// TODO: warn
+	log::warn("Visualization buffer pool exhausted and no free buffers!");
 	Bitmap* new_buffer = allocate_visualization_frame(width, height);
 	buffers.push_front(new_buffer);
 	return new_buffer;

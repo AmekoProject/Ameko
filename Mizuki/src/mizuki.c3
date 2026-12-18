@@ -6,6 +6,7 @@ import std;
 import mizuki::keyframes;
 import mizuki::context;
 import mizuki::ffms;
+import mizuki::log;
 
 bool is_initialized = false;
 
@@ -17,10 +18,14 @@ fn CInt initialize() @export
 {
 	if (is_initialized) return 0;
 
+	log::info("Initializing Mizuki...");
+
 	ffms::initialize();
 	libass::initialize();
 
 	is_initialized = true;
+	log::info("Done!");
+
 	return 0;
 }
 
@@ -439,4 +444,13 @@ fn Array{AssProfilePoint} profile_subtitles(
 fn CInt preload_font_directory(GlobalContext* g_ctx, ZString dir_name) @export
 {
 	return libass::preload_font_directory(g_ctx, dir_name) ? 0 : -1;
+}
+
+<*
+ Set the logging callback
+ @param callback : `delegate function for logging`
+*>
+fn void set_log_callback(LogCallback callback) @export
+{
+	log::set_callback(callback);
 }

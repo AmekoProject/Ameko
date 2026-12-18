@@ -2,9 +2,10 @@
 
 module mizuki::ffms;
 
-import std::collections;
 import std::os;
+import std::collections;
 import mizuki::context;
+import mizuki::log;
 import c;
 
 excuse
@@ -125,14 +126,13 @@ fn void? load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 
 		if (index == null)
 		{
-			// TODO: indexing failed!
-			// log error
+			log::error(error_info.buffer.str_view());
 			return INDEXING_FAILED~;
 		}
 
 		if (!ffms::success(ffms::write_index(cache_file_name, index, &error_info)))
 		{
-			// TODO: Log (do not return excuse)
+			log::warn(error_info.buffer.str_view());
 		}
 	}
 	else
@@ -152,7 +152,7 @@ fn void? load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 	// Sourcing failed
 	if (ctx.video_source == null)
 	{
-		// TODO: log
+		log::error(error_info.buffer.str_view());
 		return TRACK_LOADING_FAILED~;
 	}
 
@@ -287,7 +287,7 @@ fn void? load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 	{
 		if (error_info.subtype == ErrorType.FILE_READ)
 		{
-			// TODO: Log message
+			log::error(error_info.buffer.str_view());
 			return FILE_NOT_FOUND~;
 		}
 		else
@@ -336,7 +336,7 @@ fn void? load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 		index = ffms::do_indexing(indexer, ABORT, &error_info);
 		if (index != null && !ffms::success(ffms::write_index(cache_file_name, index, &error_info)))
 		{
-			// TODO: log, but do not return excuse
+			log::warn(error_info.buffer.str_view());
 		}
 	}
 	else
@@ -368,7 +368,7 @@ fn void? load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 
 	if (!ffms::success(ffms::set_audio_output_format(ctx.audio_source, rs_options, &error_info)))
 	{
-		// TODO log
+		log::warn(error_info.buffer.str_view());
 	}
 
 	ctx.has_audio = true;
@@ -477,7 +477,7 @@ fn Array{TrackInfo}? get_audio_track_info(GlobalContext* g_ctx, ZString file_nam
 	{
 		if (error_info.subtype == ErrorType.FILE_READ)
 		{
-			// TODO: Log message
+			log::error(error_info.buffer.str_view());
 			return FILE_NOT_FOUND~;
 		}
 		else
