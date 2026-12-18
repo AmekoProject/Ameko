@@ -325,6 +325,8 @@ public class MediaController : BindableBase
         get => _currentVideoFrame;
         set
         {
+            if (value < 0 || value >= _provider.FrameCount)
+                return;
             SetProperty(ref _currentVideoFrame, value);
             RaisePropertyChanged(nameof(CurrentTime));
             RequestFrame(value);
