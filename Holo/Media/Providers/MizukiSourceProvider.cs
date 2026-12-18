@@ -625,7 +625,7 @@ internal struct GlobalContext;
 internal struct UnmanagedArray
 {
     public nint Pointer;
-    public nuint Length;
+    public int Length;
 }
 
 internal static class UnmanagedArrayExtensions

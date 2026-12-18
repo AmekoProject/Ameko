@@ -73,7 +73,7 @@ jobs:
         shell: pwsh
         run: |
           pushd Mizuki
-          c3c build windows-x64 -O1
+          c3c build windows-x64 -O1 -g0
           popd
 
       - name: Build and Test Ameko
@@ -119,7 +119,7 @@ jobs:
         shell: bash
         run: |
           pushd Mizuki
-          c3c build macos-aarch64 -O1
+          c3c build windows-x64 -O1 -g0
           popd
 
       - name: Build and Test Ameko
@@ -193,7 +193,7 @@ jobs:
         shell: bash
         run: |
           pushd Mizuki
-          c3c build linux-x64 -O1
+          c3c build windows-x64 -O1 -g0
           popd
 
       - name: Build and Test Ameko
