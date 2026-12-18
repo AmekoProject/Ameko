@@ -1322,8 +1322,7 @@ public class MediaController : BindableBase
 
         _activeEvent = new Event(-1);
 
-        var initResult = _provider.Initialize();
-        IsEnabled = initResult == 0;
+        IsEnabled = _provider.Initialize() == 0;
         if (!IsEnabled)
         {
             _logger.LogWarning("Source provider initialization failed! Disabling media playback.");
