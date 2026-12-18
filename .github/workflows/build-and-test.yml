@@ -25,7 +25,7 @@ on:
 
 env:
   DOTNET_VERSION: "10.0"
-  ZIG_VERSION: "0.16.0"
+  C3_VERSION: "latest"
 
 jobs:
   calculate-version:
@@ -62,34 +62,26 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
-      - uses: mlugg/setup-zig@272b55e6c4fcef353f6d923050ff32f018636378
+      - uses: ManuLinares/setup-c3@v1
         with:
-          version: "${{ env.ZIG_VERSION }}"
+          version: "${{ env.C3_VERSION }}"
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "${{ env.DOTNET_VERSION }}.x"
-
-      - name: Copy Dependencies
-        shell: pwsh
-        run: |
-          $origin = "Packaging/Ameko-Native-Bin/win-x64/*"
-          $lib = "Mizuki/lib"
-          New-Item -ItemType Directory -Path $lib -Force | Out-Null
-          Copy-Item -Path $origin -Destination $lib -Recurse -Force
 
       - name: Build Mizuki
         shell: pwsh
         run: |
           pushd Mizuki
-          zig build -Dcpu=x86_64_v3 -Doptimize=ReleaseSafe
+          c3c build windows-x64 -O1
           popd
 
       - name: Build and Test Ameko
         shell: pwsh
         run: |
           dotnet build
-          cp -Force "Mizuki/zig-out/bin/*" "Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/"
-          cp -Force "Mizuki/lib/*" "Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/"
+          cp -Force "Mizuki/build/mizuki.dll" "Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/"
+          cp -Force "Packaging/Ameko-Native-Bin/win-x64/*" "Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/"
           dotnet test
 
       - name: Publish Ameko
@@ -98,8 +90,8 @@ jobs:
           pushd Ameko
           dotnet publish -c Release -p:SolutionDir=..\ -r win-x64 --self-contained true
           popd
-          cp "Mizuki/zig-out/bin/mizuki.dll" "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/win-x64/publish"
-          cp -Force "Mizuki/lib/*" "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/win-x64/publish/"
+          cp -Force "Mizuki/build/mizuki.dll" "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/win-x64/publish"
+          cp -Force "Packaging/Ameko-Native-Bin/win-x64/*" "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/win-x64/publish/"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
@@ -116,9 +108,9 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
-      - uses: mlugg/setup-zig@272b55e6c4fcef353f6d923050ff32f018636378
+      - uses: ManuLinares/setup-c3@v1
         with:
-          version: "${{ env.ZIG_VERSION }}"
+          version: "${{ env.C3_VERSION }}"
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "${{ env.DOTNET_VERSION }}.x"
@@ -127,14 +119,14 @@ jobs:
         shell: bash
         run: |
           pushd Mizuki
-          zig build -Dcpu=baseline -Doptimize=ReleaseSafe
+          c3c build macos-aarch64 -O1
           popd
 
       - name: Build and Test Ameko
         shell: bash
         run: |
           dotnet build
-          cp "Mizuki/zig-out/lib/libmizuki.dylib" "Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/"
+          cp Mizuki/build/libmizuki.dylib Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}
           dotnet test
 
       - name: Publish Ameko
@@ -143,7 +135,7 @@ jobs:
           pushd Ameko
           dotnet publish -c Release -p:SolutionDir=../ -r osx-arm64 --self-contained true
           popd
-          cp Mizuki/zig-out/lib/* "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/osx-arm64/publish"
+          cp Mizuki/build/libmizuki.dylib "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/osx-arm64/publish"
           chmod +x Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/osx-arm64/publish/Ameko
 
           mkdir -p publish/Ameko.app/Contents/MacOS
@@ -182,9 +174,9 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: mlugg/setup-zig@272b55e6c4fcef353f6d923050ff32f018636378
+      - uses: ManuLinares/setup-c3@v1
         with:
-          version: "${{ env.ZIG_VERSION }}"
+          version: "${{ env.C3_VERSION }}"
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "${{ env.DOTNET_VERSION }}.x"
@@ -201,14 +193,14 @@ jobs:
         shell: bash
         run: |
           pushd Mizuki
-          zig build -Dcpu=x86_64_v3 -Doptimize=ReleaseSafe
+          c3c build linux-x64 -O1
           popd
 
       - name: Build and Test Ameko
         shell: bash
         run: |
           dotnet build
-          cp "Mizuki/zig-out/lib/libmizuki.so" "Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/"
+          cp Mizuki/build/libmizuki.so Tests/Holo.Tests/bin/Debug/net${{ env.DOTNET_VERSION }}/
           dotnet test
 
       - name: Publish Ameko
@@ -217,7 +209,7 @@ jobs:
           pushd Ameko
           dotnet publish -c Release -p:SolutionDir=../ -r linux-x64 --self-contained true
           popd
-          cp Mizuki/zig-out/lib/* "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/linux-x64/publish"
+          cp Mizuki/build/libmizuki.so "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/linux-x64/publish"
           cat << EOF > "Ameko/bin/Release/net${{ env.DOTNET_VERSION }}/linux-x64/publish/DEPENDENCIES.txt"
           You will need to install libass and ffms2 to run Ameko. Example: sudo apt install libass ffms2.
           
