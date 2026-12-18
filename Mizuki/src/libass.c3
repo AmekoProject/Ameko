@@ -226,7 +226,7 @@ fn Array{AssProfilePoint} profile_subtitles(
 	}
 
 	ctx.profile_points = points.to_array(mem);
-	return (Array{AssProfilePoint}) { .ptr = ctx.profile_points, .len = (CInt)points.len() };
+	return { .ptr = ctx.profile_points, .len = (CInt)points.len() };
 }
 
 <*
@@ -243,7 +243,7 @@ fn bool preload_font_directory(GlobalContext* g_ctx, ZString dir_name)
 	PathList? files = path::ls(mem, dir_name.str_view().to_tpath());
 	if (catch files) return false; // Invalid or something
 
-	foreach (Path path : files)
+	foreach (path : files)
 	{
 		if (!is_font_file(path)) continue;
 

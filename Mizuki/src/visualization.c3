@@ -291,7 +291,7 @@ fn void draw_time_scale(Bitmap* bmp, State view)
 *>
 fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes)
 {
-	foreach (long t : timecodes)
+	foreach (t : timecodes)
 	{
 		if (t < view.start_ms || t > view.end_ms) continue;
 

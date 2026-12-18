@@ -47,10 +47,7 @@ fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache
 fn void free_video_buffers(GlobalContext* g_ctx)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
-	foreach (FrameGroup* buffer : ctx.frame_buffers)
-	{
-		free_video_frame(buffer);
-	}
+	foreach (buffer : ctx.frame_buffers) free_video_frame(buffer);
 	ctx.frame_buffers.clear();
 	ctx.frame_buffers.free();
 }
@@ -116,10 +113,7 @@ fn void free_visualization_buffers(GlobalContext* g_ctx)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
 
-	foreach (Bitmap* buffer : ctx.viz_buffers)
-	{
-		free_visualization_frame(buffer);
-	}
+	foreach (buffer : ctx.viz_buffers) free_visualization_frame(buffer);
 
 	ctx.viz_buffers.clear();
 	ctx.viz_buffers.free();

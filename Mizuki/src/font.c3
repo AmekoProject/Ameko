@@ -39,7 +39,7 @@ fn Glyph create_wide_glyph(WideGlyph bytes) @local
 
 fn Glyph? lookup_half(Char32 codepoint) @local
 {
-	foreach (HalfRun run : tekuplus::HALF_RUNS)
+	foreach (run : tekuplus::HALF_RUNS)
 	{
 		if (codepoint >= run.base && codepoint < run.base + run.glyphs.len)
 		{
@@ -68,7 +68,7 @@ fn Glyph? lookup_half(Char32 codepoint) @local
 
 fn Glyph? lookup_wide(Char32 codepoint) @local
 {
-	foreach (WideRun run : tekuplus::WIDE_RUNS)
+	foreach (run : tekuplus::WIDE_RUNS)
 	{
 		if (codepoint >= run.base && codepoint < run.base + run.glyphs.len)
 		{
