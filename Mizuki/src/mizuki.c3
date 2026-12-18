@@ -395,3 +395,48 @@ fn CInt load_keyframes(GlobalContext* g_ctx, ZString file_name) @export
 	}
 	return 0;
 }
+
+<*
+ Profile subtitle performance
+ @param [&in] g_ctx : `context to use`
+ @param from_frame : `frame to start at, inclusive`
+ @param to_frame : `frame to end at, exclusive`
+ @param frame_width : `width to render at`
+ @param frame_height : `height to render at`
+ @param progress_cb : `progress callback`
+
+ @require frame_width > 0, frame_height > 0 : `frame must have a non-zero size`
+ @require to_frame >= from_frame : `to_frame must be after from_frame`
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn Array{AssProfilePoint} profile_subtitles(
+	GlobalContext* g_ctx,
+	int from_frame,
+	int to_frame,
+	int frame_width,
+	int frame_height,
+	ProgressCallback progress_cb,
+) @export
+{
+	return libass::profile_subtitles(
+		g_ctx,
+		from_frame,
+		to_frame,
+		frame_width,
+		frame_height,
+		progress_cb,
+	);
+}
+
+<*
+ Pre-load a font directory for profiling
+ @param [&in] g_ctx : `context to use`
+ @param dir_name : `path to the font directory`
+ @return `0 on success`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn CInt preload_font_directory(GlobalContext* g_ctx, ZString dir_name) @export
+{
+	return libass::preload_font_directory(g_ctx, dir_name) ? 0 : -1;
+}

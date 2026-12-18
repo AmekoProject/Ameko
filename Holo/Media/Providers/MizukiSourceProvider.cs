@@ -586,10 +586,7 @@ internal static unsafe partial class External
     )]
     internal static partial int LoadKeyframes(GlobalContext* context, string fileName);
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);
-
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__profile_subtitles")]
     internal static partial UnmanagedArray ProfileSubtitles(
         GlobalContext* context,
         int fromFrame,
@@ -598,6 +595,13 @@ internal static unsafe partial class External
         int height,
         IndexingProgressCallback? progressCallback
     );
+
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__preload_font_directory",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
+    internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);
 
     [LibraryImport("mizuki")]
     internal static partial void SetLoggerCallback(LogCallback callback);
