@@ -90,7 +90,7 @@ fn void free_audio_buffer(GlobalContext* g_ctx)
 
 	mem::free(ctx.audio_frame);
 	ctx.audio_frame = null;
-	
+
 	mem::free(ctx.audio_buffer);
 	ctx.audio_buffer = {};
 }
@@ -128,7 +128,7 @@ fn void free_visualization_buffers(GlobalContext* g_ctx)
 *>
 fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long timestamp)
 {
-	BuffersContext* ctx       = &g_ctx.buffers;
+	BuffersContext* ctx        = &g_ctx.buffers;
 	List{FrameGroup*}* buffers = &ctx.frame_buffers;
 
 	foreach (sz idx, FrameGroup* buffer : buffers)
