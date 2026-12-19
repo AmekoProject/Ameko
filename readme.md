@@ -93,8 +93,8 @@ Additionally, there are some testing guidelines:
 
 - Autonomous drive-by commits will not be accepted. A "human in the loop" is required.
 - Contributions containing AI-generated content must be disclosed.
-    - Commits must include an `Assisted-by` tag naming the tool used. Examples: `Assisted-by: Claude`, `Assisted-by: OpenAI Codex`.
-    - Commits must not use a `Co-Authored-by` tag for AI attribution. Only humans can be co-authors.
+  - Commits must include an `Assisted-by` tag naming the tool used. Examples: `Assisted-by: Claude`, `Assisted-by: OpenAI Codex`.
+  - Commits must not use a `Co-Authored-by` tag for AI attribution. Only humans can be co-authors.
 - AI-generated unit tests are not permitted.
 
 <h2 align="center">Development</h2>
@@ -116,7 +116,7 @@ Using JetBrains Rider or Visual Studio for development is strongly recommended.
 - You may need to build FFMS2 and libass yourself.
 - `cd` into the `Mizuki` directory to begin.
 - To build, run `c3c build [target]`.
-- To build a release binary, use `c3c build [target] -O1 -g0`.
+- To build a release binary, use `c3c build [target] -O1 -gline-tables-only [--wincrt=dynamic]`.
 - Build targets: `linux-x64`, `windows-x64`, `macos-aarch64`.
 
 <h2 align="center">Licensing</h2>
