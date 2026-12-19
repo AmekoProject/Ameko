@@ -6,8 +6,8 @@ import tekuplus;
 
 excuse GLYPH_NOT_FOUND @local;
 
-macro half_tofu() => create_half_glyph(tekuplus::TOFU_HALF_GLYPH);
-macro wide_tofu() => create_wide_glyph(tekuplus::TOFU_WIDE_GLYPH);
+macro half_tofu() @local => create_half_glyph(tekuplus::TOFU_HALF_GLYPH);
+macro wide_tofu() @local => create_wide_glyph(tekuplus::TOFU_WIDE_GLYPH);
 
 struct Glyph
 {

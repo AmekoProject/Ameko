@@ -3,7 +3,7 @@
 module mizuki::log;
 
 alias LogCallback = fn void(LogLevel, char*);
-LogCallback logger = null;
+LogCallback logger @local = null;
 
 constset LogLevel : CInt
 {

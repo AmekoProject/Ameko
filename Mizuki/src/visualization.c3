@@ -188,7 +188,7 @@ fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSy
  @param start_ms : `time the selection starts at`
  @param end_ms : `time the selection ends at`
 *>
-fn void draw_selection_shading(Bitmap* bmp, State view, long start_ms, long end_ms)
+fn void draw_selection_shading(Bitmap* bmp, State view, long start_ms, long end_ms) @local
 {
 	if (end_ms <= start_ms) return;
 	if (end_ms < view.start_ms || start_ms > view.end_ms) return;
@@ -232,7 +232,7 @@ fn void draw_selection_shading(Bitmap* bmp, State view, long start_ms, long end_
  @param bmp : `bitmap to draw on`
  @param view : `visualization state`
 *>
-fn void draw_time_scale(Bitmap* bmp, State view)
+fn void draw_time_scale(Bitmap* bmp, State view) @local
 {
 	double pixels_per_sec = 1000.0 / view.ms_per_pixel;
 	if (pixels_per_sec < 5.0) return;
@@ -289,7 +289,7 @@ fn void draw_time_scale(Bitmap* bmp, State view)
  @param view : `visualization state`
  @param timecodes : `array of keyframe timecodes`
 *>
-fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes)
+fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes) @local
 {
 	foreach (t : timecodes)
 	{
@@ -311,7 +311,7 @@ fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes)
  @param timecodes_len : `length of the array`
  @param selected_idx : `index of the selected event`
 *>
-fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, int timecodes_len, int selected_idx)
+fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, int timecodes_len, int selected_idx) @local
 {
 	if ((timecodes_len & 1) != 0 || selected_idx >= timecodes_len / 2) return;
 
@@ -334,7 +334,7 @@ fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, int timecode
  @param end : `end time of the event`
  @param is_active : `if the event is active`
 *>
-fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_active)
+fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_active) @local
 {
 	if (end < start) return;
 	if (end < view.start_ms || start > view.end_ms) return;
@@ -379,7 +379,7 @@ fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_
  @param view : `visualization state`
  @param params : `visualization parameters`
 *>
-fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params)
+fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params) @local
 {
 	if (params.syllables_len < 1) return;
 	if (params.event_end_ms <= params.event_start_ms) return;
@@ -405,7 +405,7 @@ fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesV
  @param view : `visualization state`
  @param params : `visualization parameters`
 *>
-fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params)
+fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewParams* params) @local
 {
 	if (params.syllables_len < 1) return;
 	if (params.event_end_ms <= params.event_start_ms) return;
@@ -463,7 +463,7 @@ fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewPa
  @param ms : `timestamp to draw at`
  @param type : `type of playhead`
 *>
-fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type)
+fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type) @local
 {
 	if (ms < view.start_ms || ms > view.end_ms) return;
 
@@ -483,7 +483,7 @@ fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type)
  @param sample_rate : `sample rate of the audio`
  @return `constructed struct`
 *>
-fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effective_array_len, int sample_rate)
+fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effective_array_len, int sample_rate) @local
 {
 	int gutter_height = bmp.height >= 128 ? 26 : bmp.height >= 64 ? 18 : 0;
 	int wfv_height    = bmp.height - (gutter_height * 2);
@@ -529,7 +529,7 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
  @param sample_rate : `sample rate of the audio`
  @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale)
+fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale) @local
 {
 	for (int x = 0; x < bmp.width; x++)
 	{
@@ -585,7 +585,7 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
  @param y2 : `y-coordinate to end the line at (inclusive)`
  @param color : `color to make the line`
 *>
-fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color)
+fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color) @local
 {
 	if (x < 0 || x >= bmp.width) return;
 	if (y1 > y2) @swap(y1, y2);
@@ -609,7 +609,7 @@ fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color)
  @param x2 : `x-coordinate to end the line at (inclusive)`
  @param color : `color to make the line`
 *>
-fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color)
+fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color) @local
 {
 	if (y < 0 || y >= bmp.height) return;
 	if (x1 > x2) @swap(x1, x2);
@@ -635,7 +635,7 @@ fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color)
  @param gap_px : `length of the gap between dashes in pixels`
  @param color : `color to make the line`
 *>
-fn void draw_dashed_v(Bitmap* bmp, int x, int y1, int y2, int dash_px, int gap_px, Color color)
+fn void draw_dashed_v(Bitmap* bmp, int x, int y1, int y2, int dash_px, int gap_px, Color color) @local
 {
 	if (y1 > y2) @swap(y1, y2);
 	for (int y_start = y1; y_start < y2; y_start += dash_px + gap_px)
@@ -655,7 +655,7 @@ fn void draw_dashed_v(Bitmap* bmp, int x, int y1, int y2, int dash_px, int gap_p
  @param gap_px : `length of the gap between dashes in pixels`
  @param color : `color to make the line`
 *>
-fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_px, Color color)
+fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_px, Color color) @local
 {
 	if (x1 > x2) @swap(x1, x2);
 	for (int x_start = x1; x_start < x2; x_start += dash_px + gap_px)
@@ -673,7 +673,7 @@ fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_p
  @param text : `text to draw`
  @param color : `color to draw the text in`
 *>
-fn void draw_text(Bitmap* bmp, int x, int y, String text, Color color)
+fn void draw_text(Bitmap* bmp, int x, int y, String text, Color color) @local
 {
 	int cx = x;
 	StringIterator it = text.iterator();
@@ -696,7 +696,7 @@ fn void draw_text(Bitmap* bmp, int x, int y, String text, Color color)
  @param text : `text to draw`
  @param color : `color to draw the text in`
 *>
-fn void draw_clipped_text(Bitmap* bmp, int x, int y, int min_x, int max_x, String text, Color color)
+fn void draw_clipped_text(Bitmap* bmp, int x, int y, int min_x, int max_x, String text, Color color) @local
 {
 	int cx = x;
 	StringIterator it = text.iterator();
@@ -719,7 +719,7 @@ fn void draw_clipped_text(Bitmap* bmp, int x, int y, int min_x, int max_x, Strin
  @param color : `color to draw the glyph in`
  @require tekuplus::GLYPH_HEIGHT <= 16 : `font must be 16 or fewer pixels tall`
 *>
-fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color)
+fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color) @local
 {
 	foreach (int col, ushort bits : glyph.columns[:glyph.width])
 	{
@@ -750,7 +750,7 @@ fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color)
  @param text : `text to center`
  @return `left x position to start drawing from`
 *>
-fn int center_label(int x, String text)
+fn int center_label(int x, String text) @local
 {
 	int width = 0;
 	int n = 0;
@@ -776,7 +776,7 @@ fn int center_label(int x, String text)
  @param total_ms : `total milliseconds to format`
  @return `string wrapper around the buffer`
 *>
-fn String format_seconds(char[] buffer, long total_ms)
+fn String format_seconds(char[] buffer, long total_ms) @local
 {
 	if (total_ms == 0) return (String)io::bprintf(buffer, "0") ?? "";
 
@@ -799,7 +799,7 @@ fn String format_seconds(char[] buffer, long total_ms)
  @param total_ms : `total milliseconds to format`
  @return `string wrapper around the buffer`
 *>
-fn String format_qtr_seconds(char[] buffer, long total_ms)
+fn String format_qtr_seconds(char[] buffer, long total_ms) @local
 {
 	double rem = total_ms % 1000.0;
 
