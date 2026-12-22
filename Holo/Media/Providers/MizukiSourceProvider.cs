@@ -75,8 +75,7 @@ public unsafe class MizukiSourceProvider(
         if (!libassExists)
             logger.LogWarning("Dependency libass not found!");
 
-        return true;
-        // return ffms2Exists && libassExists;
+        return ffms2Exists && libassExists;
     }
 
     /// <inheritdoc />
