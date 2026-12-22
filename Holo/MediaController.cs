@@ -685,7 +685,7 @@ public class MediaController : BindableBase
                 return false;
             }
 
-            if (_provider.AllocateBuffers(16, 256) != 0)
+            if (_provider.AllocateBuffers(2, 256) != 0)
             {
                 IsLoadingFile = false;
                 return false;
