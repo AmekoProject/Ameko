@@ -84,7 +84,9 @@ fn void? load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 
 	if (indexer == null)
 	{
-		return;
+		log::error(error_info.buffer.str_view());
+		if (error_info.subtype == FILE_READ) return FILE_NOT_FOUND~;
+		return INDEXING_FAILED~;
 	}
 
 	if (progress_cb != null)
