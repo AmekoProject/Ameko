@@ -583,9 +583,12 @@ public partial class Event(int id) : BindableBase, IEntry
             }
             else if (drawingLevel != 0)
             {
-                q = (p == '{' ? data[1..] : data).IndexOf('{');
+                var offset = p == '{' ? 1 : 0;
+                q = data[offset..].IndexOf('{');
                 if (q < 0)
                     q = data.Length;
+                else
+                    q += offset;
                 blocks.Add(new DrawingBlock(data[..q].ToString(), drawingLevel));
                 data = data[q..];
             }

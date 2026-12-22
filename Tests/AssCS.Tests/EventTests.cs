@@ -824,4 +824,16 @@ public class EventTests
     }
 
     #endregion Diff
+
+    #region Blocks
+
+    [Test]
+    public async Task Drawing_With_Consecutive_Open_Braces_Doesnt_Loop()
+    {
+        var evt1 = new Event(1) { Text = @"{\p1}{{" };
+        var blocks = evt1.ParseBlocks();
+        await Assert.That(blocks.Count).IsEqualTo(3);
+    }
+
+    #endregion Blocks
 }
