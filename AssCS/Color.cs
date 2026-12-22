@@ -95,16 +95,23 @@ public partial class Color : BindableBase
 
         var span = data.AsSpan();
         span = span.TrimStart();
-        while (span[0] is '&' or 'H')
+
+        if (span.IsEmpty)
+            return new Color();
+
+        while (!span.IsEmpty && span[0] is '&' or 'H')
         {
             isHex = true;
             span = span[1..];
         }
-        while (span[^1] is '&' or 'H')
+        while (!span.IsEmpty && span[^1] is '&' or 'H')
         {
             isHex = true;
             span = span[..^1];
         }
+
+        if (span.IsEmpty)
+            return new Color();
 
         var length = span.Length;
         uint value;

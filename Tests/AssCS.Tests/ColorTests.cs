@@ -5,6 +5,22 @@ namespace AssCS.Tests;
 public class ColorTests
 {
     [Test]
+    public async Task FromAss_Empty()
+    {
+        var c = Color.FromAss("");
+        var expected = Color.FromRgba(0, 0, 0, 0);
+        await Assert.That(c).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task FromAss_OnlyHeader()
+    {
+        var c = Color.FromAss("&H");
+        var expected = Color.FromRgba(0, 0, 0, 0);
+        await Assert.That(c).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task FromAss_NoAlpha()
     {
         var c = Color.FromAss("&H00FF33");
