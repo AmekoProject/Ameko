@@ -471,4 +471,7 @@
     <data name="Message_PackageUpdates" xml:space="preserve">
         <value>Updates available for {0} package(s)</value>
     </data>
+    <data name="Message_NoVideoLoaded" xml:space="preserve">
+        <value>Cannot open audio file as no video is loaded</value>
+    </data>
 </root>

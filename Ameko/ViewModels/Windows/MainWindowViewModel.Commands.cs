@@ -978,9 +978,13 @@ public partial class MainWindowViewModel
         return ReactiveCommand.CreateFromTask(async () =>
         {
             var wsp = ProjectProvider.Current.WorkingSpace;
-            if (wsp is null)
+            if (wsp?.MediaController.IsVideoLoaded is not true)
             {
-                ProjectProvider.Current.WorkingSpace = wsp = ProjectProvider.Current.AddWorkspace();
+                _messageService.Enqueue(
+                    I18N.Resources.Message_NoVideoLoaded,
+                    TimeSpan.FromSeconds(5)
+                );
+                return;
             }
 
             var lastPercent = -1;
