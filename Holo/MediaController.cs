@@ -696,7 +696,11 @@ public class MediaController : BindableBase
                 var testFrame = _provider.GetFrame(0, 0);
                 if (testFrame is null)
                 {
-                    // TODO: Handle error
+                    _logger.LogError(
+                        "Failed to decode frame 0. Perhaps this video has no frames??"
+                    );
+                    // TODO: Message box for user
+                    return false;
                 }
 
                 VideoInfo = new VideoInfo(
