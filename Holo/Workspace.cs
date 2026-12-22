@@ -188,11 +188,12 @@ public class Workspace : BindableBase
             && _configuration.PropagateFields is not PropagateFields.None
         )
         {
-            var progenitor = Document.HistoryManager.CanUndo
-                ? Document.HistoryManager.PeekHistory().Events.GetValueOrDefault(active.Id) ?? null
-                : null;
-            progenitor ??= new Event(-1); // Default state
-            PropagateChanges(selection, progenitor, active, _configuration.PropagateFields);
+            var progenitor = Document
+                .HistoryManager.PeekHistory()
+                .Events.GetValueOrDefault(active.Id);
+
+            if (progenitor is not null)
+                PropagateChanges(selection, progenitor, active, _configuration.PropagateFields);
         }
 
         var selectionIds = !amend ? selection.Select(e => e.Id).ToList() : null;
