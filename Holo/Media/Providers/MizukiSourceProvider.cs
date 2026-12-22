@@ -176,8 +176,8 @@ public unsafe class MizukiSourceProvider(
     /// <inheritdoc />
     public int SetSubtitles(string data, string? codePage)
     {
-        // var bytes = Encoding.UTF8.GetBytes(data);
-        return External.SetSubtitles(_context, data, data.Length, codePage);
+        var length = Encoding.UTF8.GetByteCount(data);
+        return External.SetSubtitles(_context, data, length, codePage);
     }
 
     /// <inheritdoc />
