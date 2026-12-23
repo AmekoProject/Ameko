@@ -1127,17 +1127,33 @@ public class IoService(
         switch (mode)
         {
             case SaveFrameMode.VideoOnly:
-                bmp.InstallPixels(imageInfo, (nint)group->VideoFrame->Data);
+                bmp.InstallPixels(
+                    imageInfo,
+                    (nint)group->VideoFrame->Data,
+                    group->VideoFrame->Pitch
+                );
                 break;
             case SaveFrameMode.SubtitlesOnly:
-                bmp.InstallPixels(imageInfo, (nint)group->SubtitleFrame->Data);
+                bmp.InstallPixels(
+                    imageInfo,
+                    (nint)group->SubtitleFrame->Data,
+                    group->SubtitleFrame->Pitch
+                );
                 break;
             case SaveFrameMode.Full:
             {
                 using var vid = new SKBitmap(imageInfo);
                 using var sub = new SKBitmap(imageInfo);
-                vid.InstallPixels(imageInfo, (nint)group->VideoFrame->Data);
-                sub.InstallPixels(imageInfo, (nint)group->SubtitleFrame->Data);
+                vid.InstallPixels(
+                    imageInfo,
+                    (nint)group->VideoFrame->Data,
+                    group->VideoFrame->Pitch
+                );
+                sub.InstallPixels(
+                    imageInfo,
+                    (nint)group->SubtitleFrame->Data,
+                    group->SubtitleFrame->Pitch
+                );
 
                 var canvas = new SKCanvas(bmp);
                 canvas.DrawBitmap(vid, 0, 0);
