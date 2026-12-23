@@ -410,7 +410,7 @@ public class Project : BindableBase
         }
 
         BeginSelectionChange();
-        _loadedWorkspaces.RemoveAll(w => w.Id == id);
+        RemoveLoadedWorkspace(id);
         var result = RemoveItemById(id);
         if (result && IsFile)
             IsSaved = false;
@@ -637,13 +637,23 @@ public class Project : BindableBase
 
         BeginSelectionChange();
         if (WorkingSpace?.Id != id)
-            return _loadedWorkspaces.RemoveAll(w => w.Id == id) != 0;
+            return RemoveLoadedWorkspace(id);
         if (_loadedWorkspaces.Count > 1)
             WorkingSpace = _loadedWorkspaces.First(w => w.Id != id);
         else if (replaceIfLast)
             WorkingSpace = AddWorkspace();
 
-        return _loadedWorkspaces.RemoveAll(w => w.Id == id) != 0;
+        return RemoveLoadedWorkspace(id);
+    }
+
+    private bool RemoveLoadedWorkspace(int id)
+    {
+        var workspace = _loadedWorkspaces.FirstOrDefault(w => w.Id == id);
+        if (workspace is null || _loadedWorkspaces.RemoveAll(w => w.Id == id) == 0)
+            return false;
+
+        workspace.Dispose();
+        return true;
     }
 
     /// <summary>
