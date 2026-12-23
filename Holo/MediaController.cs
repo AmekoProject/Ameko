@@ -17,6 +17,7 @@ namespace Holo;
 /// </summary>
 public class MediaController : BindableBase
 {
+    // ReSharper disable once InconsistentNaming
     private static readonly AssWriter _assWriter = new(new ConsumerInfo("", "", ""));
 
     private readonly ISourceProvider _provider;
@@ -27,7 +28,6 @@ public class MediaController : BindableBase
 
     private readonly Lock _requestLock = new();
     private readonly Lock _frameLock = new();
-    private readonly Lock _boundsLock = new();
 
     private unsafe FrameGroup* _lastFrame;
     private unsafe FrameGroup* _nextFrame;
@@ -36,10 +36,6 @@ public class MediaController : BindableBase
     private unsafe Bitmap* _nextVizFrame;
     private int _currentVideoFrame;
     private int _currentAudioFrame = -1;
-
-    private Task? _fetchTask;
-    private int _pendingFrame = -1;
-    private bool _subtitlesChanged;
 
     private ScaleFactor _scaleFactor = ScaleFactor.Default;
     private double _screenScaleFactor = 1.0d;
@@ -50,9 +46,13 @@ public class MediaController : BindableBase
 
     private int _destinationFrame;
 
+    private bool _isProcessingRequests;
+
     private Event _activeEvent;
-    private long[] _eventBounds = [];
-    private SyllableInfo[] _syllables = [];
+    private int _pendingFrame = -1;
+    private string? _pendingSubtitles;
+    private volatile long[] _eventBounds = [];
+    private volatile SyllableInfo[] _syllables = [];
 
     /// <summary>
     /// If a video or audio file is currently being loaded
@@ -1037,24 +1037,16 @@ public class MediaController : BindableBase
         if (!_provider.IsInitialized || !IsVideoLoaded || IsLocked)
             return;
 
-        lock (_requestLock)
-        {
-            var content = _assWriter.Write(document);
-            _provider.SetSubtitles(content, null);
-            _subtitlesChanged = true;
-        }
+        Interlocked.Exchange(ref _pendingSubtitles, _assWriter.Write(document));
 
         var events = document.EventManager.Events;
-
-        lock (_boundsLock)
+        var bounds = new long[events.Count * 2];
+        for (int i = 0, j = 0; i < events.Count; i++)
         {
-            _eventBounds = new long[events.Count * 2];
-            for (int i = 0, j = 0; i < events.Count; i++)
-            {
-                _eventBounds[j++] = events[i].Start.TotalMilliseconds;
-                _eventBounds[j++] = events[i].End.TotalMilliseconds;
-            }
+            bounds[j++] = events[i].Start.TotalMilliseconds;
+            bounds[j++] = events[i].End.TotalMilliseconds;
         }
+        _eventBounds = bounds;
 
         if (VisualizationType is AudioVisualizationType.Syllables)
             ParseSyllables();
@@ -1112,14 +1104,6 @@ public class MediaController : BindableBase
             _provider.PreloadFontDirectory(fontDir.LocalPath);
         }
 
-        // Set subtitles
-        lock (_requestLock)
-        {
-            var content = _assWriter.Write(selectionDoc);
-            _provider.SetSubtitles(content, null);
-            _subtitlesChanged = true;
-        }
-
         var fromTime =
             target switch
             {
@@ -1132,19 +1116,41 @@ public class MediaController : BindableBase
                 ProfileTarget.All => document.EventManager.Events.Select(e => e.End).Max(),
                 _ => selection.Select(e => e.End).Max(),
             } ?? Time.Zero;
-
         var fromFrame = VideoInfo.FrameFromTime(fromTime);
         var toFrame = VideoInfo.FrameFromTime(toTime);
 
+        // Set subtitles
+        var content = _assWriter.Write(selectionDoc);
+        ProfilePoint[] points;
+
         // Do the profiling
-        var points = await Task.Run(() =>
-            _provider.ProfileSubtitles(fromFrame, toFrame, viewWidth, viewHeight, progressCallback)
-        );
+        try
+        {
+            points = await Task.Run(() =>
+            {
+                lock (_requestLock)
+                {
+                    Interlocked.Exchange(ref _pendingSubtitles, null);
 
-        IsLocked = false;
+                    foreach (var fontDir in fontDirectories ?? [])
+                        _provider.PreloadFontDirectory(fontDir.LocalPath);
+                    _provider.SetSubtitles(content, null);
 
-        // Reset subtitles
-        SetSubtitles(document);
+                    return _provider.ProfileSubtitles(
+                        fromFrame,
+                        toFrame,
+                        viewWidth,
+                        viewHeight,
+                        progressCallback
+                    );
+                }
+            });
+        }
+        finally
+        {
+            IsLocked = false;
+            SetSubtitles(document);
+        }
         return ComputeProfileResult(points);
     }
 
@@ -1180,34 +1186,56 @@ public class MediaController : BindableBase
     /// <summary>
     /// Queue a request for a frame
     /// </summary>
-    /// <param name="fetchingFrame">Frame number to fetch</param>
-    private void RequestFrame(int fetchingFrame)
+    /// <param name="frame">Frame number to fetch</param>
+    private void RequestFrame(int frame)
     {
         lock (_frameLock)
         {
-            _pendingFrame = fetchingFrame;
-            if (_fetchTask is null || _fetchTask.IsCompleted)
+            _pendingFrame = frame;
+            if (_isProcessingRequests)
+                return;
+            _isProcessingRequests = true;
+        }
+        Task.Run(ProcessFrameRequests);
+    }
+
+    /// <summary>
+    /// Drains pending frame fetch requests
+    /// </summary>
+    private void ProcessFrameRequests()
+    {
+        while (true)
+        {
+            int frame;
+            lock (_frameLock)
             {
-                _fetchTask = Task.Run(FetchFrame);
+                if (_pendingFrame == -1)
+                {
+                    _isProcessingRequests = false;
+                    return;
+                }
+                frame = _pendingFrame;
+                _pendingFrame = -1;
+            }
+
+            try
+            {
+                ProduceFrame(frame);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to fetch frame {Frame}", frame);
             }
         }
     }
 
     /// <summary>
-    /// Fetch a frame
+    /// Produce a frame for displaying
     /// </summary>
-    private unsafe void FetchFrame()
+    private unsafe void ProduceFrame(int frameToFetch)
     {
         if (!IsVideoLoaded)
             return;
-
-        int frameToFetch;
-        lock (_frameLock)
-        {
-            frameToFetch = _pendingFrame;
-            _pendingFrame = -1;
-            _subtitlesChanged = false;
-        }
 
         var videoMid = VideoInfo.MidpointFromFrame(frameToFetch); // For audio drawing
         var videoTime = VideoInfo.MillisecondsFromFrame(frameToFetch);
@@ -1220,69 +1248,68 @@ public class MediaController : BindableBase
         // Sanity checking so we're not updating for stupid small viewports
         if (IsAudioLoaded && VisualizerWidth > 10 && VisualizerHeight > 10)
         {
-            lock (_boundsLock)
+            switch (VisualizationType)
             {
-                switch (VisualizationType)
-                {
-                    case AudioVisualizationType.Events:
-                        fixed (long* ptr = _eventBounds)
-                        {
-                            vizFrame = _provider.GetVisualizationFrameEventsView(
-                                VisualizerWidth,
-                                VisualizerHeight,
-                                VisualizerScaleX,
-                                VisualizerScaleY,
-                                VisualizerPositionMs,
-                                videoMid,
-                                audioTime,
-                                ptr,
-                                _eventBounds.Length,
-                                _activeEvent.Index - 1,
-                                VisualizationStyle
-                            );
-                        }
-                        break;
-                    case AudioVisualizationType.Syllables:
-                        fixed (SyllableInfo* ptr = _syllables)
-                        {
-                            vizFrame = _provider.GetVisualizationFrameSyllablesView(
-                                VisualizerWidth,
-                                VisualizerHeight,
-                                VisualizerScaleX,
-                                VisualizerScaleY,
-                                VisualizerPositionMs,
-                                videoMid,
-                                audioTime,
-                                _activeEvent.Start.TotalMilliseconds,
-                                _activeEvent.End.TotalMilliseconds,
-                                ptr,
-                                _syllables.Length,
-                                VisualizationStyle
-                            );
-                        }
-                        break;
-                }
+                case AudioVisualizationType.Events:
+                    fixed (long* ptr = _eventBounds)
+                    {
+                        vizFrame = _provider.GetVisualizationFrameEventsView(
+                            VisualizerWidth,
+                            VisualizerHeight,
+                            VisualizerScaleX,
+                            VisualizerScaleY,
+                            VisualizerPositionMs,
+                            videoMid,
+                            audioTime,
+                            ptr,
+                            _eventBounds.Length,
+                            _activeEvent.Index - 1,
+                            VisualizationStyle
+                        );
+                    }
+                    break;
+                case AudioVisualizationType.Syllables:
+                    fixed (SyllableInfo* ptr = _syllables)
+                    {
+                        vizFrame = _provider.GetVisualizationFrameSyllablesView(
+                            VisualizerWidth,
+                            VisualizerHeight,
+                            VisualizerScaleX,
+                            VisualizerScaleY,
+                            VisualizerPositionMs,
+                            videoMid,
+                            audioTime,
+                            _activeEvent.Start.TotalMilliseconds,
+                            _activeEvent.End.TotalMilliseconds,
+                            ptr,
+                            _syllables.Length,
+                            VisualizationStyle
+                        );
+                    }
+                    break;
             }
         }
 
         lock (_requestLock)
         {
+            if (Interlocked.Exchange(ref _pendingSubtitles, null) is { } content)
+                _provider.SetSubtitles(content, null);
+
             var frame = _provider.GetFrame(frameToFetch, videoTime);
 
-            // Release previous _nextFrames
-            if (_nextFrame is not null && _nextFrame != frame)
-                Interlocked.Decrement(ref _nextFrame->Refcount);
-            if (_nextVizFrame is not null && _nextVizFrame != vizFrame)
-                Interlocked.Decrement(ref _nextVizFrame->Refcount);
+            lock (_frameLock)
+            {
+                if (_nextFrame is not null && _nextFrame != frame)
+                    Interlocked.Decrement(ref _nextFrame->Refcount);
+                if (_nextVizFrame is not null && _nextVizFrame != vizFrame)
+                    Interlocked.Decrement(ref _nextVizFrame->Refcount);
 
-            _nextFrame = frame;
-            _nextVizFrame = vizFrame;
-
-            FrameReady?.Invoke();
-
-            if (_pendingFrame != -1 || _subtitlesChanged)
-                _fetchTask = Task.Run(FetchFrame);
+                _nextFrame = frame;
+                _nextVizFrame = vizFrame;
+            }
         }
+
+        FrameReady?.Invoke();
     }
 
     /// <summary>
@@ -1296,10 +1323,7 @@ public class MediaController : BindableBase
 
     private void ParseSyllables()
     {
-        lock (_boundsLock)
-        {
-            _syllables = _activeEvent.Karaoke.Syllables.Select(SyllableInfo.From).ToArray();
-        }
+        _syllables = _activeEvent.Karaoke.Syllables.Select(SyllableInfo.From).ToArray();
     }
 
     /// <summary>
