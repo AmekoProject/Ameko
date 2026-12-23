@@ -59,7 +59,7 @@ fn void? load(GlobalContext* g_ctx, ZString file_name)
 
 		foreach (kf : ctx.keyframes)
 		{
-			if (kf < 0 || kf > ctx.timecodes.len) continue;
+			if (kf < 0 || kf >= ctx.timecodes.len) continue;
 			kf_timecodes.push(ctx.timecodes[kf]);
 			kf_midcodes.push(ctx.midcodes[kf]);
 		}
