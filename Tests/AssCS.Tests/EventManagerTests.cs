@@ -220,11 +220,20 @@ public class EventManagerTests
         var em = new EventManager();
         em.AddFirst([new Event(1), new Event(2), new Event(3)], false);
 
+        var resetNotifications = 0;
+        em.CurrentIds.CollectionChanged += (_, args) =>
+        {
+            if (args.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                resetNotifications++;
+        };
+
         await Assert.That(em.Count).IsEqualTo(3);
         em.Remove([1, 3]);
 
         await Assert.That(em.Count).IsEqualTo(1);
         await Assert.That(em.Head.Id).IsEqualTo(em.Tail.Id);
+        await Assert.That(em.CurrentIds).IsEquivalentTo([2]);
+        await Assert.That(resetNotifications).IsEqualTo(1);
     }
 
     [Test]
