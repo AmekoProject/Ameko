@@ -6,7 +6,6 @@ using System.Diagnostics.CodeAnalysis;
 using AssCS.History;
 using AssCS.Overrides;
 using AssCS.Overrides.Blocks;
-using AssCS.Utilities;
 
 namespace AssCS;
 
@@ -312,11 +311,14 @@ public class EventManager : BindableBase
             }
         }
         // Add in descending order: A→B→C→Origin
-        else
+        else if (list.Count > 0)
         {
-            // Add first event
-            AddBefore(id, list.First());
-            var previous = list.First().Id;
+            var first = list[0];
+            var post = _events[id].Node;
+            var firstLink = _chain.AddBefore(post, first.Id);
+            _events[first.Id] = new Link(firstLink, first);
+            var previous = first.Id;
+
             // Continue to add the remaining events after the first event
             foreach (var e in list.Skip(1))
             {
@@ -416,10 +418,20 @@ public class EventManager : BindableBase
             }
         }
         // Add in descending order: A→B→C
-        else
+        else if (list.Count > 0)
         {
-            AddFirst(list.First());
-            AddAfter(list.First().Id, list.Skip(1).ToList());
+            var first = list[0];
+            var link = _chain.AddFirst(first.Id);
+            _events[first.Id] = new Link(link, first);
+            var previous = first.Id;
+
+            foreach (var e in list.Skip(1))
+            {
+                var pre = _events[previous].Node;
+                var nextLink = _chain.AddAfter(pre, e.Id);
+                _events[e.Id] = new Link(nextLink, e);
+                previous = e.Id;
+            }
         }
 
         _currentIds.AddRange(list.Select(el => el.Id));
@@ -914,26 +926,38 @@ public class EventManager : BindableBase
         var rollingTime = @event.Start;
         var goalTime = @event.End;
 
-        var previous = @event;
-        foreach (var segment in segments)
-        {
-            var newEvent = Event.FromEvent(NextId, @event);
-            var ratio =
-                segment.Length
-                / (double)@event.GetStrippedText().ReplaceMany(delimiters, string.Empty).Length;
+        var strippedSegmentLengths = segments
+            .Select(segment =>
+                new Event(0) { Text = segment }
+                    .GetStrippedText()
+                    .Length
+            )
+            .ToArray();
+        var totalStrippedLength = strippedSegmentLengths.Sum();
+        var totalDuration = (goalTime - @event.Start).TotalMilliseconds;
 
+        var previous = @event;
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var segment = segments[i];
+            var newEvent = Event.FromEvent(NextId, @event);
             newEvent.Text = segment;
             if (!keepTimes) // Calculate start/end times using CPS
             {
                 newEvent.Start = Time.FromTime(rollingTime);
-                newEvent.End =
-                    rollingTime
-                    + Time.FromMillis(
-                        Math.Min(
-                            Convert.ToInt64((goalTime - @event.Start).TotalMilliseconds * ratio),
-                            goalTime.TotalMilliseconds
+
+                var remainingDuration = Math.Max(
+                    0,
+                    goalTime.TotalMilliseconds - rollingTime.TotalMilliseconds
+                );
+                var duration =
+                    totalStrippedLength > 0
+                        ? Convert.ToInt64(
+                            totalDuration
+                                * (strippedSegmentLengths[i] / (double)totalStrippedLength)
                         )
-                    );
+                        : 0;
+                newEvent.End = rollingTime + Time.FromMillis(Math.Min(duration, remainingDuration));
                 rollingTime = newEvent.End;
             }
 
