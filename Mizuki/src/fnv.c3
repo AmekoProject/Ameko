@@ -12,9 +12,11 @@ Implementation of the Fowler–Noll–Vo 1a hash function
 *>
 fn uint fnv1a_32(ZString data, sz data_len)
 {
+	if (data_len == 0) return 0;
+
 	uint hash = OFFSET;
 
-	for (sz i = 0; i < data_len - 1; i++)
+	for (sz i = 0; i < data_len; i++)
 	{
 		char c = data[i];
 		hash ^= c;
