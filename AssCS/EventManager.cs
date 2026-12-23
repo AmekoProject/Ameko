@@ -449,7 +449,7 @@ public class EventManager : BindableBase
 
         link.Node.Value = e.Id; // Set the Node's value to the new ID
         _events[e.Id] = new Link(link.Node, e); // Add the new ID
-        _currentIds[_currentIds.IndexOf(id)] = id; // Replace the ID in the list
+        _currentIds[_currentIds.IndexOf(id)] = e.Id; // Replace the ID in the list
         Notify();
         return originalEvent;
     }
