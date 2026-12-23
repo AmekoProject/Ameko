@@ -129,6 +129,7 @@ public unsafe class MizukiSourceProvider(
         }
 
         _progressHandle?.Free();
+        _progressHandle = null;
         return status;
     }
 
@@ -219,6 +220,7 @@ public unsafe class MizukiSourceProvider(
 
         var result = External.GetAudio(_context, nativeCb);
         _progressHandle?.Free();
+        _progressHandle = null;
         return result;
     }
 
@@ -359,6 +361,7 @@ public unsafe class MizukiSourceProvider(
         var ptr = External.ProfileSubtitles(_context, fromFrame, toFrame, width, height, nativeCb);
 
         _progressHandle?.Free();
+        _progressHandle = null;
         return ptr.ToProfilePointArray();
     }
 
