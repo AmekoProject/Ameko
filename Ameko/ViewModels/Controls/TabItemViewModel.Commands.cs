@@ -80,6 +80,9 @@ public partial class TabItemViewModel
                     events.Add(@event);
             }
 
+            if (events.Count == 0)
+                return;
+
             Workspace.Document.EventManager.AddAfter(
                 Workspace.SelectionManager.ActiveEvent.Id,
                 events
