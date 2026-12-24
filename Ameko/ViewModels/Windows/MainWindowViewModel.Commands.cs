@@ -1256,6 +1256,11 @@ public partial class MainWindowViewModel
         return ReactiveCommand.CreateFromTask(
             async (int id) =>
             {
+                var prj = ProjectProvider.Current;
+                var item = prj.FindItemById(id);
+                if (item is null)
+                    return;
+
                 _logger.LogDebug(
                     "Displaying message to confirm removal of document {Id} from project",
                     id
@@ -1271,7 +1276,13 @@ public partial class MainWindowViewModel
 
                 if (boxResult == MsgBoxButton.Yes)
                 {
-                    ProjectProvider.Current.RemoveWorkspace(id);
+                    if (
+                        item.Workspace is not null
+                        && !await IoService.SafeCloseWorkspace(item.Workspace, SaveSubtitleAs)
+                    )
+                        return;
+
+                    prj.RemoveWorkspace(id);
                 }
             }
         );
