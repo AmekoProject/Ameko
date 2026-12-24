@@ -49,7 +49,7 @@ public class Style(int id) : BindableBase
     public string Name
     {
         get => _name;
-        set => SetProperty(ref _name, value);
+        set => SetProperty(ref _name, value.Replace(',', ';'));
     }
 
     /// <summary>
