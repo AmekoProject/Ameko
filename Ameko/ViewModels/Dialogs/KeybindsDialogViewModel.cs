@@ -130,9 +130,11 @@ public class KeybindsDialogViewModel : ViewModelBase
         ResetCommand = ReactiveCommand.Create(() =>
         {
             Keybinds.Clear();
-            if (registrar.ClearOverrides())
+            _keybindsToRemove.Clear();
+            _clearedKeybinds.Clear();
+            if (_registrar.ClearOverrides())
             {
-                Keybinds.AddRange(CreateEditableKeybinds(registrar.GetKeybinds()));
+                Keybinds.AddRange(CreateEditableKeybinds(_registrar.GetKeybinds()));
             }
         });
     }

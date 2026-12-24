@@ -22,7 +22,7 @@ public interface IKeybindRegistrar
     bool RegisterKeybinds(IList<Keybind> keybinds, bool save);
 
     /// <summary>
-    /// Removes the keybind associated with the specified name
+    /// Marks the keybind associated with the specified name as deleted
     /// </summary>
     /// <param name="qualifiedName">The keybind name</param>
     bool DeregisterKeybind(string qualifiedName);

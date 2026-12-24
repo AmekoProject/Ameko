@@ -72,11 +72,16 @@ public class Keybind(string qualifiedName, string? defaultKey, KeybindContext de
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
+    /// If the keybind was deleted by the user
+    /// </summary>
+    public bool IsDeleted { get; set; }
+
+    /// <summary>
     /// If the keybind is active
     /// </summary>
     [JsonIgnore]
     public bool IsActive =>
-        IsEnabled && Context != KeybindContext.None && !string.IsNullOrEmpty(Key);
+        !IsDeleted && IsEnabled && Context != KeybindContext.None && !string.IsNullOrEmpty(Key);
 
     /// <summary>
     /// If the keybind is for a builtin command
