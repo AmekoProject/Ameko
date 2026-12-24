@@ -444,6 +444,9 @@ public class Project : BindableBase
         if (newParent?.Type != ProjectItemType.Directory)
             return false;
 
+        if (GetDescendantIds(id).Contains(newParent.Id))
+            return false;
+
         newParent.Children.Add(item);
         (currentParent?.Children ?? _referencedItems).RemoveAll(c => c.Id == id);
         IsSaved = false;
@@ -804,6 +807,31 @@ public class Project : BindableBase
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Get the IDs of all descendants of an item.
+    /// </summary>
+    /// <param name="ancestorId">ID of the ancestor</param>
+    /// <returns>IDs of all descendant items</returns>
+    public HashSet<int> GetDescendantIds(int ancestorId)
+    {
+        var item = FindItemById(ancestorId);
+        var descendants = new HashSet<int>();
+        if (item is null)
+            return descendants;
+
+        var pending = new Queue<ProjectItem>(item.Children);
+        while (pending.TryDequeue(out var current))
+        {
+            if (!descendants.Add(current.Id) || current.Type != ProjectItemType.Directory)
+                continue;
+
+            foreach (var child in current.Children)
+                pending.Enqueue(child);
+        }
+
+        return descendants;
     }
 
     /// <summary>

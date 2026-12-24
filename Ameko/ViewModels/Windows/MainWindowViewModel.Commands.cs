@@ -1439,8 +1439,9 @@ public partial class MainWindowViewModel
 
                 _logger.LogDebug("Displaying input box to move item {Id} to a folder", id);
 
+                var descendantIds = prj.GetDescendantIds(id);
                 var folders = prj.GetAllOfType(ProjectItemType.Directory)
-                    .Where(d => d.Id != id)
+                    .Where(d => d.Id != id && !descendantIds.Contains(d.Id))
                     .Select(d => new FolderInformation { Id = d.Id, Name = d.Title })
                     .OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
                     .ToList();
