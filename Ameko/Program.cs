@@ -184,7 +184,7 @@ internal sealed class Program
         }
         finally
         {
-            Environment.Exit(ManagedCrashExitCode);
+            Environment.Exit(0);
         }
     }
 
@@ -222,8 +222,8 @@ internal sealed class Program
         process.WaitForExitAsync().GetAwaiter().GetResult();
         process.WaitForExit();
 
-        if (process.ExitCode is 0 or ManagedCrashExitCode)
-            return;
+        if (process.ExitCode is 0)
+            Environment.Exit(0);
 
         // Write log and hope for the best
         var logger = StaticLoggerFactory.GetLogger<Program>();

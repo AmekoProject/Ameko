@@ -87,7 +87,7 @@ public unsafe class NullSourceProvider : ISourceProvider
     }
 
     /// <inheritdoc />
-    public FrameGroup* GetFrame(int frameNumber, long timestamp, bool raw)
+    public FrameGroup* GetFrame(int frameNumber, long timestamp)
     {
         return null;
     }
@@ -102,15 +102,15 @@ public unsafe class NullSourceProvider : ISourceProvider
     public Bitmap* GetVisualizationFrameEventsView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
         long* eventBounds,
         int eventBoundsLength,
-        int selectedEventIndex
+        int selectedEventIndex,
+        AudioVisualizationStyle style
     )
     {
         return null;
@@ -120,17 +120,16 @@ public unsafe class NullSourceProvider : ISourceProvider
     public Bitmap* GetVisualizationFrameSyllablesView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
-        long eventStart,
-        long eventEnd,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
+        long eventStartMs,
+        long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        int selectedEventIndex
+        AudioVisualizationStyle style
     )
     {
         return null;
