@@ -839,6 +839,17 @@ public class Project : BindableBase
     }
 
     /// <summary>
+    /// Rename an item in the project
+    /// </summary>
+    /// <param name="item">Item to modify</param>
+    /// <param name="name">Name to set</param>
+    public void Rename(ProjectItem item, string name)
+    {
+        item.Name = name;
+        IsSaved = false;
+    }
+
+    /// <summary>
     /// Get the relative path of a <see cref="DocumentItem"/> to the project
     /// </summary>
     /// <param name="item">Item to get the path of</param>

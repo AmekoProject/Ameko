@@ -1339,7 +1339,7 @@ public partial class MainWindowViewModel
 
                 if (boxResult == MsgBoxButton.Ok && !string.IsNullOrWhiteSpace(userInput))
                 {
-                    dirItem.Name = userInput;
+                    ProjectProvider.Current.Rename(dirItem, userInput);
                 }
             }
         );
@@ -1378,7 +1378,7 @@ public partial class MainWindowViewModel
 
                 if (boxResult == MsgBoxButton.Ok && !string.IsNullOrWhiteSpace(userInput))
                 {
-                    docItem.Name = userInput;
+                    ProjectProvider.Current.Rename(docItem, userInput);
                 }
             }
         );
