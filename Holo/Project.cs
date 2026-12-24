@@ -484,7 +484,7 @@ public class Project : BindableBase
                 return null;
             }
 
-            var ext = Path.GetExtension(item.Uri!.LocalPath);
+            var ext = Path.GetExtension(item.Uri!.LocalPath).ToLowerInvariant();
             var document = ext switch
             {
                 ".ass" or ".ssa" => new AssParser().Parse(_fileSystem, item.Uri!),

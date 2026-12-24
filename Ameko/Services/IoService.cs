@@ -444,7 +444,7 @@ public class IoService(
 
         try
         {
-            var ext = Path.GetExtension(uri.LocalPath);
+            var ext = Path.GetExtension(uri.LocalPath).ToLowerInvariant();
             var doc = ext switch
             {
                 ".ass" or ".ssa" => new AssParser().Parse(fileSystem, uri),
@@ -587,7 +587,7 @@ public class IoService(
     public async Task<bool> AttachReferenceFile(Uri uri, Workspace wsp)
     {
         logger.LogDebug("Preparing to attach a reference file");
-        var ext = Path.GetExtension(uri.LocalPath);
+        var ext = Path.GetExtension(uri.LocalPath).ToLowerInvariant();
         try
         {
             wsp.ReferenceFileManager.AttachReference(
