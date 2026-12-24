@@ -198,6 +198,14 @@ public class IoService(
             wsp.Document.GarbageManager.Set(GbgVideoFile, relPath);
             wsp.Document.GarbageManager.Set(GbgAudioFile, relPath);
             wsp.Document.GarbageManager.Set(GbgVideoPosition, wsp.MediaController.CurrentFrame);
+            if (!string.IsNullOrEmpty(wsp.MediaController.VideoInfo.KeyframesFile))
+            {
+                var relKfPath = PathExtensions.GetRelativePath(
+                    dir,
+                    wsp.MediaController.VideoInfo.KeyframesFile
+                );
+                wsp.Document.GarbageManager.Set(GbgKeyframesFile, relKfPath);
+            }
         }
 
         // Set the reference file path, if applicable
