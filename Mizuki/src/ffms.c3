@@ -161,7 +161,6 @@ fn void? load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 	// Fetch video properties
 	VideoProperties* props = ffms::get_video_properties(ctx.video_source);
 	Frame* frame0          = ffms::get_frame(ctx.video_source, 0, &error_info);
-
 	if (frame0 == null) return FRAME_DECODING_FAILED~;
 
 	double width  = (double)frame0.encoded_width;
@@ -181,6 +180,8 @@ fn void? load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 
 	// Now that we have everything set up, re-fetch the frame
 	frame0 = ffms::get_frame(ctx.video_source, 0, &error_info);
+	if (frame0 == null) return FRAME_DECODING_FAILED~;
+
 	ctx.frame_width = (int)frame0.encoded_width;
 	ctx.frame_height = (int)frame0.encoded_height;
 	ctx.frame_pitch = (int)frame0.line_size[0];
@@ -240,6 +241,11 @@ fn void? load_video(GlobalContext* g_ctx, ZString file_name, ZString cache_file_
 			if (frame2 >= props.frame_count)
 			{
 				CInt frame3 = frame1 - 1;
+				if (frame3 < 0) // 1-frame video
+				{
+					midcodes.push(0);
+					break;
+				}
 				long ms3    = timecodes[frame3];
 				long ms1    = timecodes[frame1];
 				midcodes.push(((ms1 - ms3) / 2) + ms1);
