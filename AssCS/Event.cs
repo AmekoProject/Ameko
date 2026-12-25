@@ -61,7 +61,12 @@ public partial class Event(int id) : BindableBase, IEntry
     public Time Start
     {
         get => _start;
-        set => SetProperty(ref _start, value);
+        set
+        {
+            SetProperty(ref _start, value);
+            Cps = CalculateCps();
+            MaxLineWidth = CalculateMaxLineWidth();
+        }
     }
 
     /// <summary>
@@ -70,7 +75,12 @@ public partial class Event(int id) : BindableBase, IEntry
     public Time End
     {
         get => _end;
-        set => SetProperty(ref _end, value);
+        set
+        {
+            SetProperty(ref _end, value);
+            Cps = CalculateCps();
+            MaxLineWidth = CalculateMaxLineWidth();
+        }
     }
 
     /// <summary>
@@ -123,8 +133,8 @@ public partial class Event(int id) : BindableBase, IEntry
         set
         {
             SetProperty(ref _text, value);
-            RaisePropertyChanged(nameof(Cps));
-            RaisePropertyChanged(nameof(MaxLineWidth));
+            Cps = CalculateCps();
+            MaxLineWidth = CalculateMaxLineWidth();
         }
     }
 
@@ -144,31 +154,8 @@ public partial class Event(int id) : BindableBase, IEntry
     /// <remarks>It is recommended to keep dialogue events below 18 CPS.</remarks>
     public double Cps
     {
-        get
-        {
-            var secs = (End - Start).TotalSeconds;
-            if (secs == 0)
-                return 0;
-
-            var input = NewlineHardSpaceRegex().Replace(GetStrippedText(), string.Empty);
-            if (string.IsNullOrWhiteSpace(input))
-                return 0;
-            var charCount = 0;
-
-            var tee = StringInfo.GetTextElementEnumerator(input);
-            while (tee.MoveNext())
-            {
-                var element = tee.GetTextElement();
-                if (!Options.CpsIncludesWhitespace)
-                    if (char.IsWhiteSpace(element[0]))
-                        continue;
-                if (!Options.CpsIncludesPunctuation)
-                    if (char.IsPunctuation(element[0]))
-                        continue;
-                charCount++;
-            }
-            return Math.Round(charCount / secs);
-        }
+        get;
+        private set => SetProperty(ref field, value);
     }
 
     /// <summary>
@@ -176,33 +163,8 @@ public partial class Event(int id) : BindableBase, IEntry
     /// </summary>
     public int MaxLineWidth
     {
-        get
-        {
-            var lines = GetStrippedText().Split(["\\N", "\\n"], StringSplitOptions.None);
-            return lines
-                .Select(line =>
-                {
-                    var input = NewlineHardSpaceRegex().Replace(line, string.Empty);
-                    if (string.IsNullOrWhiteSpace(input))
-                        return 0;
-                    var charCount = 0;
-
-                    var tee = StringInfo.GetTextElementEnumerator(input);
-                    while (tee.MoveNext())
-                    {
-                        var element = tee.GetTextElement();
-                        if (!Options.LineWidthIncludesWhitespace)
-                            if (char.IsWhiteSpace(element[0]))
-                                continue;
-                        if (!Options.LineWidthIncludesPunctuation)
-                            if (char.IsPunctuation(element[0]))
-                                continue;
-                        charCount++;
-                    }
-                    return charCount;
-                })
-                .Max();
-        }
+        get;
+        private set => SetProperty(ref field, value);
     }
 
     /// <summary>
@@ -462,6 +424,8 @@ public partial class Event(int id) : BindableBase, IEntry
             },
             _effect = e.Effect,
             _text = e.Text,
+            Cps = e.Cps,
+            MaxLineWidth = e.MaxLineWidth,
         };
     }
 
@@ -490,6 +454,8 @@ public partial class Event(int id) : BindableBase, IEntry
             Effect = Effect,
             Text = Text,
             LinkedExtradatas = [.. LinkedExtradatas],
+            Cps = Cps,
+            MaxLineWidth = MaxLineWidth,
         };
     }
 
@@ -519,6 +485,8 @@ public partial class Event(int id) : BindableBase, IEntry
             Effect = Effect,
             Text = Text,
             LinkedExtradatas = [.. LinkedExtradatas],
+            Cps = Cps,
+            MaxLineWidth = MaxLineWidth,
         };
     }
 
@@ -813,6 +781,68 @@ public partial class Event(int id) : BindableBase, IEntry
         if (luaScore > csScore)
             return CodeLanguage.Lua;
         return CodeLanguage.Unknown;
+    }
+
+    /// <summary>
+    /// Calculate characters per second
+    /// </summary>
+    /// <returns>Character count per second</returns>
+    private double CalculateCps()
+    {
+        var secs = (End - Start).TotalSeconds;
+        if (secs == 0)
+            return 0;
+
+        var input = NewlineHardSpaceRegex().Replace(GetStrippedText(), string.Empty);
+        if (string.IsNullOrWhiteSpace(input))
+            return 0;
+        var charCount = 0;
+
+        var tee = StringInfo.GetTextElementEnumerator(input);
+        while (tee.MoveNext())
+        {
+            var element = tee.GetTextElement();
+            if (!Options.CpsIncludesWhitespace)
+                if (char.IsWhiteSpace(element[0]))
+                    continue;
+            if (!Options.CpsIncludesPunctuation)
+                if (char.IsPunctuation(element[0]))
+                    continue;
+            charCount++;
+        }
+        return Math.Round(charCount / secs);
+    }
+
+    /// <summary>
+    /// Calculate the maximum line width
+    /// </summary>
+    /// <returns>Width of the longest line</returns>
+    private int CalculateMaxLineWidth()
+    {
+        var lines = GetStrippedText().Split(["\\N", "\\n"], StringSplitOptions.None);
+        return lines
+            .Select(line =>
+            {
+                var input = NewlineHardSpaceRegex().Replace(line, string.Empty);
+                if (string.IsNullOrWhiteSpace(input))
+                    return 0;
+                var charCount = 0;
+
+                var tee = StringInfo.GetTextElementEnumerator(input);
+                while (tee.MoveNext())
+                {
+                    var element = tee.GetTextElement();
+                    if (!Options.LineWidthIncludesWhitespace)
+                        if (char.IsWhiteSpace(element[0]))
+                            continue;
+                    if (!Options.LineWidthIncludesPunctuation)
+                        if (char.IsPunctuation(element[0]))
+                            continue;
+                    charCount++;
+                }
+                return charCount;
+            })
+            .Max();
     }
 
     #region Parsing Helpers
