@@ -403,7 +403,7 @@ public unsafe class MizukiSourceProvider(
     /// <param name="ptr">Pointer to the c-string</param>
     private static void Log(int level, nint ptr)
     {
-        var msg = Marshal.PtrToStringAnsi(ptr);
+        var msg = Marshal.PtrToStringUTF8(ptr);
         if (msg is null)
             return;
         switch (level)
