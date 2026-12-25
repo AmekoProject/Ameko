@@ -227,11 +227,11 @@ public partial class SrtParser : FileParser
                                 newInfo.Face = $"{{\\fn{attribValue}}}";
                             else if (attribName == "size")
                                 newInfo.Size = $"{{\\fs{attribValue}}}";
-                            else if (attribName == "color")
-                                newInfo.Color =
-                                    attribValue[0] == '#'
-                                        ? $"{{\\c{Color.FromHex(attribValue).AsOverrideColor()}}}"
-                                        : $"{{\\c{Color.FromHtml(attribValue)}}}";
+                            else if (
+                                attribName == "color"
+                                && TryParseFontColor(attribValue, out var color)
+                            )
+                                newInfo.Color = color;
                         }
 
                         if (newInfo.Face != oldInfo.Face)
@@ -275,6 +275,32 @@ public partial class SrtParser : FileParser
             }
 
             return ass.ToString().Replace("}{", string.Empty);
+        }
+
+        private static bool TryParseFontColor(string value, out string color)
+        {
+            color = string.Empty;
+            if (value.StartsWith('#'))
+            {
+                var hex = value.AsSpan(1);
+                if (hex.Length is not (6 or 8))
+                    return false;
+                foreach (var digit in hex)
+                {
+                    if (!char.IsAsciiHexDigit(digit))
+                        return false;
+                }
+
+                color = $"{{\\c{Color.FromHex(value).AsOverrideColor()}}}";
+                return true;
+            }
+
+            var htmlColor = System.Drawing.Color.FromName(value);
+            if (!htmlColor.IsKnownColor)
+                return false;
+
+            color = $"{{\\c{Color.FromHtml(value).AsOverrideColor()}}}";
+            return true;
         }
 
         private static SrtTagType GetTagType(string tagName)

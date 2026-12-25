@@ -53,6 +53,40 @@ public class SrtParserTests
     }
 
     [Test]
+    public async Task MalformedFontColorsDoNotFailParsing()
+    {
+        foreach (var color in new[] { "", "#123", "#GG0000", "not-a-color" })
+        {
+            var reader = new StringReader(
+                $"1\n00:00:00,000 --> 00:00:01,000\n<font color=\"{color}\">Text</font>"
+            );
+            var doc = new SrtParser().Parse(reader);
+
+            await Assert.That(doc.EventManager.Tail.Text).IsEqualTo("Text");
+        }
+    }
+
+    [Test]
+    public async Task ValidFontColorsAreParsed()
+    {
+        foreach (
+            var (color, expected) in new[]
+            {
+                ("#FF0044", @"{\c&H4400FF&}Text{\c}"),
+                ("red", @"{\c&H0000FF&}Text{\c}"),
+            }
+        )
+        {
+            var reader = new StringReader(
+                $"1\n00:00:00,000 --> 00:00:01,000\n<font color=\"{color}\">Text</font>"
+            );
+            var doc = new SrtParser().Parse(reader);
+
+            await Assert.That(doc.EventManager.Tail.Text).IsEqualTo(expected);
+        }
+    }
+
+    [Test]
     public async Task ExpectedSubtitleIndex()
     {
         var reader = new StringReader("Hello");
