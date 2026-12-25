@@ -79,6 +79,21 @@ public class SrtParserTests
     }
 
     [Test]
+    public async Task RejectsTimestampsWithNonMillisecondPrecision()
+    {
+        foreach (var fraction in new[] { "5", "50", "5000" })
+        {
+            var reader = new StringReader($"1\n00:00:01,{fraction} --> 00:00:02,000\nText");
+            var parser = new SrtParser();
+
+            await Assert
+                .That(() => parser.Parse(reader))
+                .Throws<FormatException>()
+                .WithMessage("Expected timestamps at line 2");
+        }
+    }
+
+    [Test]
     public async Task UnexpectedEndOfFile()
     {
         var reader = new StringReader("1\n00:00:00,620 --> 00:00:05,630");
