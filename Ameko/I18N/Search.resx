@@ -87,4 +87,7 @@
     <data name="Search_CB_MatchCase" xml:space="preserve">
         <value>Match Case</value>
     </data>
+    <data name="Search_Error_InvalidRegex" xml:space="preserve">
+        <value>Error: Invalid RegEx</value>
+    </data>
 </root>

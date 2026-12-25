@@ -76,6 +76,9 @@ public class UpdateService(
                 );
             }
         }
-        catch (HttpRequestException) { } // No need to do anything here
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            logger.LogWarning(ex, "Failed to check for updates");
+        }
     }
 }

@@ -2,7 +2,7 @@
 
 pkgname='ameko-git'
 pkgver=1.1.86.89409de
-pkgrel=1
+pkgrel=2
 pkgdesc='Cross-platform editor for Advanced Substation Alpha (ASS) subtitles'
 arch=('x86_64')
 url='https://ameko.moe'
@@ -14,7 +14,7 @@ depends=(
 )
 makedepends=(
   'git'
-  'zig'
+  'c3c'
   'dotnet-sdk'
   'aspnet-runtime'
   'imagemagick'
@@ -43,7 +43,7 @@ pkgver() {
 build() {
   cd "Ameko" # repo root
   cd "Mizuki"
-  zig build
+  c3c build linux-x64 -O1 -gline-tables-only
   cd .. # repo root
   dotnet publish Ameko -c Release -p:SolutionDir=./ --use-current-runtime -o "Ameko/bin/Release/Publish"
   
@@ -63,7 +63,7 @@ package() {
   ln -s "Ameko" "${pkgdir}/usr/lib/ameko/ameko"
   ln -s "/usr/lib/ameko/ameko" "${pkgdir}/usr/bin/ameko"
 
-  install -Dm 755 "Mizuki/zig-out/lib/libmizuki.so" "${pkgdir}/usr/lib/ameko/libmizuki.so"
+  install -Dm 755 "Mizuki/build/libmizuki.so" "${pkgdir}/usr/lib/ameko/libmizuki.so"
 
   install -Dm 644 "Packaging/moe.ameko.Ameko.desktop" "${pkgdir}/usr/share/applications/moe.ameko.Ameko.desktop"
   install -Dm 644 "Packaging/moe.ameko.Ameko.xml" "${pkgdir}/usr/share/mime/packages/moe.ameko.Ameko.xml"

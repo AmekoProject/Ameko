@@ -75,8 +75,7 @@ public unsafe class MizukiSourceProvider(
         if (!libassExists)
             logger.LogWarning("Dependency libass not found!");
 
-        return true;
-        // return ffms2Exists && libassExists;
+        return ffms2Exists && libassExists;
     }
 
     /// <inheritdoc />
@@ -130,6 +129,7 @@ public unsafe class MizukiSourceProvider(
         }
 
         _progressHandle?.Free();
+        _progressHandle = null;
         return status;
     }
 
@@ -176,8 +176,8 @@ public unsafe class MizukiSourceProvider(
     /// <inheritdoc />
     public int SetSubtitles(string data, string? codePage)
     {
-        // var bytes = Encoding.UTF8.GetBytes(data);
-        return External.SetSubtitles(_context, data, data.Length, codePage);
+        var length = Encoding.UTF8.GetByteCount(data);
+        return External.SetSubtitles(_context, data, length, codePage);
     }
 
     /// <inheritdoc />
@@ -220,6 +220,7 @@ public unsafe class MizukiSourceProvider(
 
         var result = External.GetAudio(_context, nativeCb);
         _progressHandle?.Free();
+        _progressHandle = null;
         return result;
     }
 
@@ -360,6 +361,7 @@ public unsafe class MizukiSourceProvider(
         var ptr = External.ProfileSubtitles(_context, fromFrame, toFrame, width, height, nativeCb);
 
         _progressHandle?.Free();
+        _progressHandle = null;
         return ptr.ToProfilePointArray();
     }
 
@@ -401,7 +403,7 @@ public unsafe class MizukiSourceProvider(
     /// <param name="ptr">Pointer to the c-string</param>
     private static void Log(int level, nint ptr)
     {
-        var msg = Marshal.PtrToStringAnsi(ptr);
+        var msg = Marshal.PtrToStringUTF8(ptr);
         if (msg is null)
             return;
         switch (level)

@@ -175,6 +175,27 @@ public class ProjectTests
     }
 
     [Test]
+    public async Task MoveToParent_RejectsMovingIntoDescendant()
+    {
+        var prj = CreateProject();
+        var parent = prj.AddDirectory("Parent");
+        var child = prj.AddDirectory("Child", parent.Id);
+        var grandchild = prj.AddDirectory("Grandchild", child.Id);
+
+        await Assert
+            .That(prj.GetDescendantIds(parent.Id))
+            .IsEquivalentTo([child.Id, grandchild.Id]);
+
+        var result = prj.MoveToParent(parent.Id, grandchild.Id);
+
+        await Assert.That(result).IsFalse();
+        await Assert.That(prj.ReferencedItems).Contains(parent);
+        await Assert.That(parent.Children).Contains(child);
+        await Assert.That(child.Children).Contains(grandchild);
+        await Assert.That(grandchild.Children).DoesNotContain(parent);
+    }
+
+    [Test]
     public async Task RemoveDirectory_Root()
     {
         var prj = CreateProject();

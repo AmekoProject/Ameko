@@ -33,6 +33,8 @@ public partial class TabItemAudioArea : ReactiveUserControl<TabItemViewModel>
     }
 
     private const double EdgeHitPx = 6d;
+    private static readonly Cursor ResizeCursor = new(StandardCursorType.SizeWestEast);
+
     private DragMode _dragMode = DragMode.None;
     private Syllable? _draggedSyllable = null;
 
@@ -135,10 +137,14 @@ public partial class TabItemAudioArea : ReactiveUserControl<TabItemViewModel>
                 if (Math.Abs(x - startX) <= EdgeHitPx) // Drag start
                 {
                     _dragMode = DragMode.EdgeStart;
+                    if (sender is InputElement element)
+                        element.Cursor = ResizeCursor;
                 }
                 else if (Math.Abs(x - endX) <= EdgeHitPx) // Drag end
                 {
                     _dragMode = DragMode.EdgeEnd;
+                    if (sender is InputElement element)
+                        element.Cursor = ResizeCursor;
                 }
                 else // Set start
                 {
@@ -214,7 +220,11 @@ public partial class TabItemAudioArea : ReactiveUserControl<TabItemViewModel>
                         continue;
                     _dragMode = DragMode.EdgeStart;
                     if (karaoke.TryGetSyl(i, out var syl))
+                    {
                         _draggedSyllable = syl;
+                        if (sender is InputElement element)
+                            element.Cursor = ResizeCursor;
+                    }
                     break;
                 }
                 e.Pointer.Capture(sender as IInputElement);
@@ -268,7 +278,7 @@ public partial class TabItemAudioArea : ReactiveUserControl<TabItemViewModel>
                 var startX = TimeToPosition(@event.Start);
                 var endX = TimeToPosition(@event.End);
                 if (Math.Abs(x - startX) <= EdgeHitPx || Math.Abs(x - endX) <= EdgeHitPx)
-                    element.Cursor = new Cursor(StandardCursorType.SizeWestEast);
+                    element.Cursor = ResizeCursor;
                 else
                     element.Cursor = Cursor.Default;
             }
@@ -340,7 +350,7 @@ public partial class TabItemAudioArea : ReactiveUserControl<TabItemViewModel>
                         continue;
 
                     near = true;
-                    element.Cursor = new Cursor(StandardCursorType.SizeWestEast);
+                    element.Cursor = ResizeCursor;
                     break;
                 }
                 if (!near)

@@ -97,6 +97,11 @@
         ToolTip.Tip="{x:Static i18n:Search.Search_CB_Regex_ToolTip}"
         IsChecked="{Binding UseRegex}"
       />
+      <TextBlock
+        Text="{x:Static i18n:Search.Search_Error_InvalidRegex}"
+        Foreground="Red"
+        IsVisible="{Binding HasRegexError}"
+      />
     </StackPanel>
   </StackPanel>
 </Window>

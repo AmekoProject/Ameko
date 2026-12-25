@@ -60,9 +60,12 @@ public class KeybindRegistrar(IFileSystem fileSystem, ILogger<KeybindRegistrar> 
     /// <inheritdoc />
     public bool DeregisterKeybind(string qualifiedName)
     {
-        var result = _keybinds.TryRemove(qualifiedName, out _);
+        var result = _keybinds.TryGetValue(qualifiedName, out var keybind);
         if (result)
+        {
+            keybind!.IsDeleted = true;
             KeybindsChanged?.Invoke(this, EventArgs.Empty);
+        }
         return result;
     }
 
@@ -129,6 +132,7 @@ public class KeybindRegistrar(IFileSystem fileSystem, ILogger<KeybindRegistrar> 
             target.OverrideKey = null;
             target.OverrideContext = null;
             target.IsEnabled = true;
+            target.IsDeleted = false;
         }
         KeybindsChanged?.Invoke(this, EventArgs.Empty);
         return true;
@@ -156,7 +160,7 @@ public class KeybindRegistrar(IFileSystem fileSystem, ILogger<KeybindRegistrar> 
     /// <inheritdoc />
     public IEnumerable<Keybind> GetKeybinds()
     {
-        return _keybinds.Values;
+        return _keybinds.Values.Where(keybind => !keybind.IsDeleted);
     }
 
     /// <inheritdoc />
@@ -169,9 +173,12 @@ public class KeybindRegistrar(IFileSystem fileSystem, ILogger<KeybindRegistrar> 
     public IEnumerable<Keybind> GetOverridenKeybinds()
     {
         return _keybinds.Values.Where(keybind =>
-            !keybind.IsActive
-            || keybind.OverrideKey is not null
-            || keybind.OverrideContext is not null
+            !keybind.IsDeleted
+            && (
+                !keybind.IsActive
+                || keybind.OverrideKey is not null
+                || keybind.OverrideContext is not null
+            )
         );
     }
 
@@ -249,6 +256,8 @@ public class KeybindRegistrar(IFileSystem fileSystem, ILogger<KeybindRegistrar> 
                         target.OverrideKey = import.Value.OverrideKey;
                     if (import.Value.OverrideContext is not null)
                         target.OverrideContext = import.Value.OverrideContext;
+                    target.IsEnabled = import.Value.IsEnabled;
+                    target.IsDeleted = import.Value.IsDeleted;
                 }
                 else
                 {

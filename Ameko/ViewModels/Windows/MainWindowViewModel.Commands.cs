@@ -978,9 +978,13 @@ public partial class MainWindowViewModel
         return ReactiveCommand.CreateFromTask(async () =>
         {
             var wsp = ProjectProvider.Current.WorkingSpace;
-            if (wsp is null)
+            if (wsp?.MediaController.IsVideoLoaded is not true)
             {
-                ProjectProvider.Current.WorkingSpace = wsp = ProjectProvider.Current.AddWorkspace();
+                _messageService.Enqueue(
+                    I18N.Resources.Message_NoVideoLoaded,
+                    TimeSpan.FromSeconds(5)
+                );
+                return;
             }
 
             var lastPercent = -1;
@@ -1252,6 +1256,11 @@ public partial class MainWindowViewModel
         return ReactiveCommand.CreateFromTask(
             async (int id) =>
             {
+                var prj = ProjectProvider.Current;
+                var item = prj.FindItemById(id);
+                if (item is null)
+                    return;
+
                 _logger.LogDebug(
                     "Displaying message to confirm removal of document {Id} from project",
                     id
@@ -1267,7 +1276,13 @@ public partial class MainWindowViewModel
 
                 if (boxResult == MsgBoxButton.Yes)
                 {
-                    ProjectProvider.Current.RemoveWorkspace(id);
+                    if (
+                        item.Workspace is not null
+                        && !await IoService.SafeCloseWorkspace(item.Workspace, SaveSubtitleAs)
+                    )
+                        return;
+
+                    prj.RemoveWorkspace(id);
                 }
             }
         );
@@ -1335,7 +1350,7 @@ public partial class MainWindowViewModel
 
                 if (boxResult == MsgBoxButton.Ok && !string.IsNullOrWhiteSpace(userInput))
                 {
-                    dirItem.Name = userInput;
+                    ProjectProvider.Current.Rename(dirItem, userInput);
                 }
             }
         );
@@ -1374,7 +1389,7 @@ public partial class MainWindowViewModel
 
                 if (boxResult == MsgBoxButton.Ok && !string.IsNullOrWhiteSpace(userInput))
                 {
-                    docItem.Name = userInput;
+                    ProjectProvider.Current.Rename(docItem, userInput);
                 }
             }
         );
@@ -1435,8 +1450,9 @@ public partial class MainWindowViewModel
 
                 _logger.LogDebug("Displaying input box to move item {Id} to a folder", id);
 
+                var descendantIds = prj.GetDescendantIds(id);
                 var folders = prj.GetAllOfType(ProjectItemType.Directory)
-                    .Where(d => d.Id != id)
+                    .Where(d => d.Id != id && !descendantIds.Contains(d.Id))
                     .Select(d => new FolderInformation { Id = d.Id, Name = d.Title })
                     .OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
                     .ToList();

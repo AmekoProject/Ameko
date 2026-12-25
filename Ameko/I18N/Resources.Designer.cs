@@ -950,5 +950,11 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("Message_PackageUpdates", resourceCulture);
             }
         }
+        
+        public static string Message_NoVideoLoaded {
+            get {
+                return ResourceManager.GetString("Message_NoVideoLoaded", resourceCulture);
+            }
+        }
     }
 }

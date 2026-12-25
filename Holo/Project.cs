@@ -410,7 +410,7 @@ public class Project : BindableBase
         }
 
         BeginSelectionChange();
-        _loadedWorkspaces.RemoveAll(w => w.Id == id);
+        RemoveLoadedWorkspace(id);
         var result = RemoveItemById(id);
         if (result && IsFile)
             IsSaved = false;
@@ -442,6 +442,9 @@ public class Project : BindableBase
 
         var newParent = FindItemById(parentId);
         if (newParent?.Type != ProjectItemType.Directory)
+            return false;
+
+        if (GetDescendantIds(id).Contains(newParent.Id))
             return false;
 
         newParent.Children.Add(item);
@@ -484,7 +487,7 @@ public class Project : BindableBase
                 return null;
             }
 
-            var ext = Path.GetExtension(item.Uri!.LocalPath);
+            var ext = Path.GetExtension(item.Uri!.LocalPath).ToLowerInvariant();
             var document = ext switch
             {
                 ".ass" or ".ssa" => new AssParser().Parse(_fileSystem, item.Uri!),
@@ -637,13 +640,23 @@ public class Project : BindableBase
 
         BeginSelectionChange();
         if (WorkingSpace?.Id != id)
-            return _loadedWorkspaces.RemoveAll(w => w.Id == id) != 0;
+            return RemoveLoadedWorkspace(id);
         if (_loadedWorkspaces.Count > 1)
             WorkingSpace = _loadedWorkspaces.First(w => w.Id != id);
         else if (replaceIfLast)
             WorkingSpace = AddWorkspace();
 
-        return _loadedWorkspaces.RemoveAll(w => w.Id == id) != 0;
+        return RemoveLoadedWorkspace(id);
+    }
+
+    private bool RemoveLoadedWorkspace(int id)
+    {
+        var workspace = _loadedWorkspaces.FirstOrDefault(w => w.Id == id);
+        if (workspace is null || _loadedWorkspaces.RemoveAll(w => w.Id == id) == 0)
+            return false;
+
+        workspace.Dispose();
+        return true;
     }
 
     /// <summary>
@@ -797,6 +810,31 @@ public class Project : BindableBase
     }
 
     /// <summary>
+    /// Get the IDs of all descendants of an item.
+    /// </summary>
+    /// <param name="ancestorId">ID of the ancestor</param>
+    /// <returns>IDs of all descendant items</returns>
+    public HashSet<int> GetDescendantIds(int ancestorId)
+    {
+        var item = FindItemById(ancestorId);
+        var descendants = new HashSet<int>();
+        if (item is null)
+            return descendants;
+
+        var pending = new Queue<ProjectItem>(item.Children);
+        while (pending.TryDequeue(out var current))
+        {
+            if (!descendants.Add(current.Id) || current.Type != ProjectItemType.Directory)
+                continue;
+
+            foreach (var child in current.Children)
+                pending.Enqueue(child);
+        }
+
+        return descendants;
+    }
+
+    /// <summary>
     /// Copy a <see cref="DocumentItem"/>
     /// </summary>
     /// <param name="source">Source item</param>
@@ -825,6 +863,17 @@ public class Project : BindableBase
     {
         item.Name = name;
         item.Uri = uri;
+        IsSaved = false;
+    }
+
+    /// <summary>
+    /// Rename an item in the project
+    /// </summary>
+    /// <param name="item">Item to modify</param>
+    /// <param name="name">Name to set</param>
+    public void Rename(ProjectItem item, string name)
+    {
+        item.Name = name;
         IsSaved = false;
     }
 

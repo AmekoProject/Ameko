@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Ameko.Utilities;
 using Ameko.ViewModels.Windows;
 using Ameko.Views.Windows;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Holo.Providers;
 
 namespace Ameko.Services;
@@ -30,11 +34,12 @@ public class WindowService(IViewModelFactory vmFactory, MainWindow mainWindow) :
         win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         win.CanResize = canResize;
         CalculateSize(win, width, height);
-        win.Show();
+
+        Dispatcher.UIThread.InvokeAsync(() => win.ShowDialog(mainWindow));
     }
 
     /// <inheritdoc />
-    public async Task ShowDialogAsync(
+    public Task ShowDialogAsync(
         object window,
         int? width = null,
         int? height = null,
@@ -51,11 +56,11 @@ public class WindowService(IViewModelFactory vmFactory, MainWindow mainWindow) :
         win.ShowInTaskbar = false;
         win.CanResize = canResize;
         CalculateSize(win, width, height);
-        await win.ShowDialog(mainWindow);
+        return Dispatcher.UIThread.InvokeAsync(() => win.ShowDialog(FindParentWindow()));
     }
 
     /// <inheritdoc />
-    public async Task<T?> ShowDialogAsync<T>(
+    public Task<T?> ShowDialogAsync<T>(
         object window,
         int? width = null,
         int? height = null,
@@ -73,7 +78,7 @@ public class WindowService(IViewModelFactory vmFactory, MainWindow mainWindow) :
         win.ShowInTaskbar = false;
         win.CanResize = canResize;
         CalculateSize(win, width, height);
-        return await win.ShowDialog<T>(mainWindow);
+        return Dispatcher.UIThread.InvokeAsync(() => win.ShowDialog<T?>(FindParentWindow()));
     }
 
     /// <inheritdoc />
@@ -81,7 +86,7 @@ public class WindowService(IViewModelFactory vmFactory, MainWindow mainWindow) :
     {
         var vm = vmFactory.Create<HelpWindowViewModel>(qualifiedName);
         var win = new HelpWindow { DataContext = vm };
-        win.Show();
+        Dispatcher.UIThread.InvokeAsync(() => win.Show());
     }
 
     /// <summary>
@@ -102,5 +107,29 @@ public class WindowService(IViewModelFactory vmFactory, MainWindow mainWindow) :
             else
                 window.SizeToContent = SizeToContent.Height;
         }
+    }
+
+    /// <summary>
+    /// Get the presumed parent window of the dialog
+    /// </summary>
+    /// <returns>Window object to use</returns>
+    private Window FindParentWindow()
+    {
+        if (
+            Application.Current?.ApplicationLifetime
+            is not IClassicDesktopStyleApplicationLifetime desktop
+        )
+            return mainWindow;
+
+        // Use the window the user is currently interacting with
+        var active = desktop.Windows.LastOrDefault(w => w is { IsActive: true, IsVisible: true });
+        if (active is not null)
+            return active;
+
+        // App isn't focused, follow chain of owned windows down from the main window
+        Window parent = mainWindow;
+        while (parent.OwnedWindows.LastOrDefault(w => w.IsVisible) is { } child)
+            parent = child;
+        return parent;
     }
 }

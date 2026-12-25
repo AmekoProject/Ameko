@@ -15,7 +15,7 @@ namespace Holo;
 /// tab in the editor, which includes a <see cref="Document"/>, and optionally
 /// supporting files, like video or audio.
 /// </remarks>
-public class Workspace : BindableBase
+public class Workspace : BindableBase, IDisposable
 {
     private readonly ILogger _logger;
     private readonly IConfiguration _configuration;
@@ -24,6 +24,7 @@ public class Workspace : BindableBase
     private DateTimeOffset? _lastExternalModificationAlertTime;
 
     private Uri? _savePath;
+    private bool _isDisposed;
 
     /// <summary>
     /// The ass document in the workspace
@@ -59,21 +60,11 @@ public class Workspace : BindableBase
         get => _savePath;
         set
         {
-            SetProperty(ref _savePath, value);
-            RaisePropertyChanged(nameof(DisplayTitle));
+            if (!SetProperty(ref _savePath, value))
+                return;
 
-            if (_fileSystemWatcher is null && value is not null)
-            {
-                _fileSystemWatcher = new FileSystemWatcher(
-                    Path.GetDirectoryName(value.LocalPath) ?? "/",
-                    Path.GetFileName(value.LocalPath)
-                );
-                _fileSystemWatcher.NotifyFilter =
-                    NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName;
-                _fileSystemWatcher.EnableRaisingEvents = true;
-                _fileSystemWatcher.Changed += FileSystemWatcherOnChanged;
-                _fileSystemWatcher.Renamed += FileSystemWatcherOnChanged;
-            }
+            RaisePropertyChanged(nameof(DisplayTitle));
+            ReplaceFileSystemWatcher(value);
         }
     }
 
@@ -188,11 +179,12 @@ public class Workspace : BindableBase
             && _configuration.PropagateFields is not PropagateFields.None
         )
         {
-            var progenitor = Document.HistoryManager.CanUndo
-                ? Document.HistoryManager.PeekHistory().Events.GetValueOrDefault(active.Id) ?? null
-                : null;
-            progenitor ??= new Event(-1); // Default state
-            PropagateChanges(selection, progenitor, active, _configuration.PropagateFields);
+            var progenitor = Document
+                .HistoryManager.PeekHistory()
+                .Events.GetValueOrDefault(active.Id);
+
+            if (progenitor is not null)
+                PropagateChanges(selection, progenitor, active, _configuration.PropagateFields);
         }
 
         var selectionIds = !amend ? selection.Select(e => e.Id).ToList() : null;
@@ -372,6 +364,40 @@ public class Workspace : BindableBase
         FileModifiedExternally?.Invoke(this, EventArgs.Empty);
     }
 
+    private void ReplaceFileSystemWatcher(Uri? path)
+    {
+        _fileSystemWatcher?.Dispose();
+        _fileSystemWatcher = null;
+
+        if (_isDisposed || path is null)
+            return;
+
+        var watcher = new FileSystemWatcher(
+            Path.GetDirectoryName(path.LocalPath) ?? "/",
+            Path.GetFileName(path.LocalPath)
+        )
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
+        };
+        watcher.Changed += FileSystemWatcherOnChanged;
+        watcher.Renamed += FileSystemWatcherOnChanged;
+        _fileSystemWatcher = watcher;
+        watcher.EnableRaisingEvents = true;
+    }
+
+    /// <summary>
+    /// Dispose the workspace's file watcher.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_isDisposed)
+            return;
+
+        _isDisposed = true;
+        _fileSystemWatcher?.Dispose();
+        _fileSystemWatcher = null;
+    }
+
     private List<Event> ResolveExisting(IEnumerable<int> ids) =>
         ids.Select(id => Document.EventManager.TryGet(id, out var e) ? e : null)
             .OfType<Event>()
@@ -405,18 +431,7 @@ public class Workspace : BindableBase
         _logger = logger;
         _configuration = configuration;
 
-        if (_savePath is not null)
-        {
-            _fileSystemWatcher = new FileSystemWatcher(
-                Path.GetDirectoryName(_savePath.LocalPath) ?? "/",
-                Path.GetFileName(_savePath.LocalPath)
-            );
-            _fileSystemWatcher.NotifyFilter =
-                NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName;
-            _fileSystemWatcher.Changed += FileSystemWatcherOnChanged;
-            _fileSystemWatcher.Renamed += FileSystemWatcherOnChanged;
-            _fileSystemWatcher.EnableRaisingEvents = true;
-        }
+        ReplaceFileSystemWatcher(_savePath);
 
         SelectionManager = new SelectionManager(Document.EventManager.Head);
         ReferenceFileManager = new ReferenceFileManager(SelectionManager);

@@ -198,6 +198,14 @@ public class IoService(
             wsp.Document.GarbageManager.Set(GbgVideoFile, relPath);
             wsp.Document.GarbageManager.Set(GbgAudioFile, relPath);
             wsp.Document.GarbageManager.Set(GbgVideoPosition, wsp.MediaController.CurrentFrame);
+            if (!string.IsNullOrEmpty(wsp.MediaController.VideoInfo.KeyframesFile))
+            {
+                var relKfPath = PathExtensions.GetRelativePath(
+                    dir,
+                    wsp.MediaController.VideoInfo.KeyframesFile
+                );
+                wsp.Document.GarbageManager.Set(GbgKeyframesFile, relKfPath);
+            }
         }
 
         // Set the reference file path, if applicable
@@ -436,7 +444,7 @@ public class IoService(
 
         try
         {
-            var ext = Path.GetExtension(uri.LocalPath);
+            var ext = Path.GetExtension(uri.LocalPath).ToLowerInvariant();
             var doc = ext switch
             {
                 ".ass" or ".ssa" => new AssParser().Parse(fileSystem, uri),
@@ -579,7 +587,7 @@ public class IoService(
     public async Task<bool> AttachReferenceFile(Uri uri, Workspace wsp)
     {
         logger.LogDebug("Preparing to attach a reference file");
-        var ext = Path.GetExtension(uri.LocalPath);
+        var ext = Path.GetExtension(uri.LocalPath).ToLowerInvariant();
         try
         {
             wsp.ReferenceFileManager.AttachReference(
@@ -1127,17 +1135,33 @@ public class IoService(
         switch (mode)
         {
             case SaveFrameMode.VideoOnly:
-                bmp.InstallPixels(imageInfo, (nint)group->VideoFrame->Data);
+                bmp.InstallPixels(
+                    imageInfo,
+                    (nint)group->VideoFrame->Data,
+                    group->VideoFrame->Pitch
+                );
                 break;
             case SaveFrameMode.SubtitlesOnly:
-                bmp.InstallPixels(imageInfo, (nint)group->SubtitleFrame->Data);
+                bmp.InstallPixels(
+                    imageInfo,
+                    (nint)group->SubtitleFrame->Data,
+                    group->SubtitleFrame->Pitch
+                );
                 break;
             case SaveFrameMode.Full:
             {
                 using var vid = new SKBitmap(imageInfo);
                 using var sub = new SKBitmap(imageInfo);
-                vid.InstallPixels(imageInfo, (nint)group->VideoFrame->Data);
-                sub.InstallPixels(imageInfo, (nint)group->SubtitleFrame->Data);
+                vid.InstallPixels(
+                    imageInfo,
+                    (nint)group->VideoFrame->Data,
+                    group->VideoFrame->Pitch
+                );
+                sub.InstallPixels(
+                    imageInfo,
+                    (nint)group->SubtitleFrame->Data,
+                    group->SubtitleFrame->Pitch
+                );
 
                 var canvas = new SKCanvas(bmp);
                 canvas.DrawBitmap(vid, 0, 0);

@@ -57,6 +57,21 @@ public class EventManagerTests
     }
 
     [Test]
+    public async Task AddListBefore_Desc_UpdatesCurrentIdsOnce()
+    {
+        var em = new EventManager();
+        em.AddFirst(new Event(1));
+
+        var notifications = 0;
+        em.CurrentIds.CollectionChanged += (_, _) => notifications++;
+
+        em.AddBefore(1, [new Event(2), new Event(3), new Event(4)], false);
+
+        await Assert.That(em.CurrentIds).IsEquivalentTo([1, 2, 3, 4]);
+        await Assert.That(notifications).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task AddLast()
     {
         var em = new EventManager();
@@ -105,6 +120,21 @@ public class EventManagerTests
 
         em.AddFirst([new Event(2), new Event(3), new Event(4)], false);
         await Assert.That(em.Head.Id).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task AddListFirst_Desc_UpdatesCurrentIdsOnce()
+    {
+        var em = new EventManager();
+        em.AddFirst(new Event(1));
+
+        var notifications = 0;
+        em.CurrentIds.CollectionChanged += (_, _) => notifications++;
+
+        em.AddFirst([new Event(2), new Event(3), new Event(4)], false);
+
+        await Assert.That(em.CurrentIds).IsEquivalentTo([1, 2, 3, 4]);
+        await Assert.That(notifications).IsEqualTo(1);
     }
 
     [Test]
@@ -190,11 +220,20 @@ public class EventManagerTests
         var em = new EventManager();
         em.AddFirst([new Event(1), new Event(2), new Event(3)], false);
 
+        var resetNotifications = 0;
+        em.CurrentIds.CollectionChanged += (_, args) =>
+        {
+            if (args.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                resetNotifications++;
+        };
+
         await Assert.That(em.Count).IsEqualTo(3);
         em.Remove([1, 3]);
 
         await Assert.That(em.Count).IsEqualTo(1);
         await Assert.That(em.Head.Id).IsEqualTo(em.Tail.Id);
+        await Assert.That(em.CurrentIds).IsEquivalentTo([2]);
+        await Assert.That(resetNotifications).IsEqualTo(1);
     }
 
     [Test]
@@ -355,6 +394,47 @@ public class EventManagerTests
         {
             await Assert.That(em.TryGet(e.Id, out var addedEvent)).IsTrue();
             await Assert.That(addedEvent).IsEqualTo(e);
+        }
+    }
+
+    [Test]
+    public async Task Split_TaggedSegments_UsesStrippedLengthsAndRemainingDuration()
+    {
+        var em = new EventManager();
+        var testEvent = new Event(em.NextId)
+        {
+            Text = @"{\i1}A\NB",
+            Start = Time.FromMillis(5000),
+            End = Time.FromMillis(6000),
+        };
+        em.AddFirst(testEvent);
+
+        var result = em.Split(testEvent.Id);
+
+        await Assert.That(result[0].End).IsEqualTo(Time.FromMillis(5500));
+        await Assert.That(result[1].Start).IsEqualTo(Time.FromMillis(5500));
+        await Assert.That(result[1].End).IsEqualTo(Time.FromMillis(6000));
+    }
+
+    [Test]
+    public async Task Split_OnlyTagsAndLineBreaks_DoesNotOverflowOrInvertTimes()
+    {
+        var em = new EventManager();
+        var testEvent = new Event(em.NextId)
+        {
+            Text = @"{\i1}\N{\i0}\n",
+            Start = Time.FromMillis(5000),
+            End = Time.FromMillis(6000),
+        };
+        em.AddFirst(testEvent);
+
+        var result = em.Split(testEvent.Id);
+
+        await Assert.That(result).IsNotEmpty();
+        foreach (var e in result)
+        {
+            await Assert.That(e.Start).IsLessThanOrEqualTo(e.End);
+            await Assert.That(e.End).IsLessThanOrEqualTo(testEvent.End);
         }
     }
 
