@@ -485,7 +485,10 @@ public partial class PackageManager : IPackageManager
     /// <param name="repository">Head repository</param>
     /// <param name="depth">Current recursion depth</param>
     /// <returns>List of new repositories</returns>
-    private async Task<IList<Repository>> GatherRepositories(Repository repository, int depth = 1)
+    private async Task<IReadOnlyList<Repository>> GatherRepositories(
+        Repository repository,
+        int depth = 1
+    )
     {
         _logger.LogTrace(
             "Gathering repositories for repository '{RepositoryName}'",
@@ -528,7 +531,7 @@ public partial class PackageManager : IPackageManager
     /// Populate the <see cref="PackageStore"/> and the <see cref="InstalledPackages"/> list
     /// </summary>
     /// <param name="repositories">Repositories to gather for. Defaults to <see cref="Repositories"/></param>
-    private void GatherPackages(IList<Repository>? repositories = null)
+    private void GatherPackages(IReadOnlyList<Repository>? repositories = null)
     {
         _logger.LogTrace("Gathering packages...");
         foreach (var repo in repositories ?? _repositories)
@@ -593,7 +596,7 @@ public partial class PackageManager : IPackageManager
     /// Load repositories from a list of URLs and populate the <see cref="PackageStore"/>
     /// </summary>
     /// <param name="repoUrls">List of <see cref="Repository"/> URLs</param>
-    public async Task AddAdditionalRepositories(IList<string> repoUrls)
+    public async Task AddAdditionalRepositories(IReadOnlyList<string> repoUrls)
     {
         _logger.LogInformation(
             "Adding additional {RepoUrlsCount} user repositories...",

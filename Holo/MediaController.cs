@@ -444,7 +444,7 @@ public class MediaController : BindableBase
     /// Play a selection
     /// </summary>
     /// <param name="selection"></param>
-    public void PlaySelection(IList<Event> selection)
+    public void PlaySelection(IReadOnlyList<Event> selection)
     {
         if (!IsVideoLoaded)
             throw new InvalidOperationException("Video is not loaded");
@@ -1068,7 +1068,7 @@ public class MediaController : BindableBase
     /// <exception cref="InvalidOperationException">If the provider is not initialized</exception>
     public async Task<ProfileResult> ProfileSubtitlesAsync(
         Document document,
-        IList<Event> selection,
+        IReadOnlyList<Event> selection,
         int viewWidth = -1,
         int viewHeight = -1,
         ProfileTarget target = ProfileTarget.All,

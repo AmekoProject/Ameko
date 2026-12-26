@@ -949,7 +949,7 @@ public class Project : BindableBase
     /// <param name="items">List of project items</param>
     /// <param name="dir">Directory for making relative paths</param>
     /// <returns>Array of <see cref="ProjectItemModel"/>s</returns>
-    private static ProjectItemModel[] ConvertToModels(IList<ProjectItem> items, string dir)
+    private static ProjectItemModel[] ConvertToModels(IReadOnlyList<ProjectItem> items, string dir)
     {
         return items
             .Where(item =>

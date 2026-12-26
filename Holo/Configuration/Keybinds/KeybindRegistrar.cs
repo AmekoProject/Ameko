@@ -40,7 +40,7 @@ public class KeybindRegistrar(IFileSystem fileSystem, ILogger<KeybindRegistrar> 
     }
 
     /// <inheritdoc />
-    public bool RegisterKeybinds(IList<Keybind> keybinds, bool save)
+    public bool RegisterKeybinds(IReadOnlyList<Keybind> keybinds, bool save)
     {
         var changed = false;
         foreach (var keybind in keybinds)

@@ -138,7 +138,7 @@ public class Workspace : BindableBase, IDisposable
     /// <param name="selection">Entire selection (<see cref="SelectionManager.SelectedEventCollection"/>)</param>
     /// <param name="changeType">Type of change</param>
     /// <param name="amend">Force amend</param>
-    public void Commit(IList<Event> selection, ChangeType changeType, bool amend = false)
+    public void Commit(IReadOnlyList<Event> selection, ChangeType changeType, bool amend = false)
     {
         Commit(null, selection, changeType, amend);
     }
@@ -156,7 +156,7 @@ public class Workspace : BindableBase, IDisposable
     /// </remarks>
     public void Commit(
         Event? active,
-        IList<Event> selection,
+        IReadOnlyList<Event> selection,
         ChangeType changeType,
         bool amend = false
     )

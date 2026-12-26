@@ -31,7 +31,7 @@ public partial class TabItemEventsArea : ReactiveUserControl<TabItemViewModel>
         interaction.SetOutput(RxVoid.Default);
     }
 
-    private void DoSelectEvents(IInteractionContext<IList<Event>, RxVoid> interaction)
+    private void DoSelectEvents(IInteractionContext<IReadOnlyList<Event>, RxVoid> interaction)
     {
         interaction.SetOutput(RxVoid.Default);
         if (interaction.Input.Count < 2)

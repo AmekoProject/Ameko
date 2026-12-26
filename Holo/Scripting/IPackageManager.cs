@@ -111,7 +111,7 @@ public interface IPackageManager
     /// Load repositories from a list of URLs and populate the <see cref="PackageStore"/>
     /// </summary>
     /// <param name="repoUrls">List of <see cref="Repository"/> URLs</param>
-    Task AddAdditionalRepositories(IList<string> repoUrls);
+    Task AddAdditionalRepositories(IReadOnlyList<string> repoUrls);
 
     /// <summary>
     /// Add a repository and populate the <see cref="PackageStore"/>

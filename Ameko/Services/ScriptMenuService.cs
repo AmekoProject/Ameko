@@ -25,8 +25,8 @@ public static class ScriptMenuService
     /// <param name="executeScriptCommand">Command for executing scripts</param>
     /// <returns>List of top-level menu items</returns>
     public static List<MenuItem> GenerateMenuItemSource(
-        IList<IHoloExecutable> scripts,
-        IDictionary<string, string> overrides,
+        IReadOnlyList<IHoloExecutable> scripts,
+        IReadOnlyDictionary<string, string> overrides,
         ICommand executeScriptCommand
     )
     {
@@ -80,8 +80,8 @@ public static class ScriptMenuService
     /// <param name="executeScriptCommand">Command for executing scripts</param>
     /// <returns>List of top-level menu items</returns>
     public static List<NativeMenuItem> GenerateNativeMenuItemSource(
-        IList<IHoloExecutable> scripts,
-        IDictionary<string, string> overrides,
+        IReadOnlyList<IHoloExecutable> scripts,
+        IReadOnlyDictionary<string, string> overrides,
         ICommand executeScriptCommand
     )
     {

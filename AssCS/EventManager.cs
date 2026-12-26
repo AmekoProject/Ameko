@@ -50,7 +50,7 @@ public class EventManager : BindableBase
     /// The order is determined by the internal LinkedList structure.
     /// This accessor also assigns each event its current <see cref="Event.Index"/> (1-based)
     /// </remarks>
-    public List<Event> Events
+    public IReadOnlyList<Event> Events
     {
         get
         {
@@ -212,7 +212,7 @@ public class EventManager : BindableBase
     /// manager.AddAfter(existingEvent.Id, newEvents);
     /// </code>
     /// </example>
-    public void AddAfter(int id, IList<Event> list)
+    public void AddAfter(int id, IReadOnlyList<Event> list)
     {
         if (!_events.ContainsKey(id))
             throw new ArgumentException(
@@ -291,7 +291,7 @@ public class EventManager : BindableBase
     /// manager.AddBefore(existingEvent.Id, newEvents, ascending: false);
     /// </code>
     /// </example>
-    public void AddBefore(int id, IList<Event> list, bool ascending)
+    public void AddBefore(int id, IReadOnlyList<Event> list, bool ascending)
     {
         if (!_events.ContainsKey(id))
             throw new ArgumentException(
@@ -356,7 +356,7 @@ public class EventManager : BindableBase
     /// The last event in the <paramref name="list"/> will become
     /// the new <see cref="Tail"/>.
     /// </remarks>
-    public void AddLast(IList<Event> list)
+    public void AddLast(IReadOnlyList<Event> list)
     {
         foreach (var e in list)
         {
@@ -406,7 +406,7 @@ public class EventManager : BindableBase
     /// </item>
     /// </list>
     /// </remarks>
-    public void AddFirst(IList<Event> list, bool ascending)
+    public void AddFirst(IReadOnlyList<Event> list, bool ascending)
     {
         // Add in ascending order: C←B←A
         if (ascending)
@@ -499,7 +499,7 @@ public class EventManager : BindableBase
     /// </remarks>
     /// <exception cref="ArgumentException">If an event in the <paramref name="list"/> is not found</exception>
     /// <seealso cref="Replace(int, Event)"/>
-    public void ReplaceInPlace(IList<Event> list)
+    public void ReplaceInPlace(IReadOnlyList<Event> list)
     {
         foreach (var e in list)
         {
@@ -538,7 +538,7 @@ public class EventManager : BindableBase
     /// </summary>
     /// <param name="list">IDs to remove</param>
     /// <returns><see langword="true"/> if all events were removed</returns>
-    public bool Remove(IList<int> list)
+    public bool Remove(IReadOnlyList<int> list)
     {
         if (!list.Any())
             return false;
@@ -799,7 +799,7 @@ public class EventManager : BindableBase
     /// <param name="targets">Events to duplicate</param>
     /// <returns>The duplicate events</returns>
     /// <remarks>Relies on <see cref="Event.Index"/> being set to determine order</remarks>
-    public IList<Event> Duplicate(IList<Event> targets)
+    public IReadOnlyList<Event> Duplicate(IReadOnlyList<Event> targets)
     {
         if (targets.Count == 0)
             return [];
@@ -1058,7 +1058,7 @@ public class EventManager : BindableBase
     /// <param name="useSoftLinebreaks">Whether to use soft linebreaks or not</param>
     /// <returns>The new event, or <see langword="null"/> on failure</returns>
     /// <remarks>Relies on <see cref="Event.Index"/> being set to determine order</remarks>
-    public Event? Merge(IList<Event> events, bool useSoftLinebreaks = false)
+    public Event? Merge(IReadOnlyList<Event> events, bool useSoftLinebreaks = false)
     {
         var newline = !useSoftLinebreaks ? @"\N" : @"\n";
 
