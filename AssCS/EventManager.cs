@@ -181,16 +181,7 @@ public class EventManager : BindableBase
     /// </example>
     public void AddAfter(int id, Event e)
     {
-        if (!_events.TryGetValue(id, out var value))
-            throw new ArgumentException(
-                $"Cannot add event after id={id} because that id cannot be found."
-            );
-
-        var pre = value.Node;
-        var link = _chain.AddAfter(pre, e.Id);
-        _events[e.Id] = new Link(link, e);
-        _currentIds.Add(e.Id);
-        ReassignIndices();
+        AddAfterCore(id, e);
         Notify();
     }
 
@@ -212,22 +203,7 @@ public class EventManager : BindableBase
     /// </example>
     public void AddAfter(int id, IReadOnlyList<Event> list)
     {
-        if (!_events.ContainsKey(id))
-            throw new ArgumentException(
-                $"Cannot add event after id={id} because that id cannot be found."
-            );
-
-        var previous = id;
-        foreach (var e in list)
-        {
-            var pre = _events[previous].Node;
-            var link = _chain.AddAfter(pre, e.Id);
-            _events[e.Id] = new Link(link, e);
-            previous = e.Id;
-        }
-
-        _currentIds.AddRange(list.Select(l => l.Id));
-        ReassignIndices();
+        AddAfterCore(id, list);
         Notify();
     }
 
@@ -250,16 +226,7 @@ public class EventManager : BindableBase
     /// </example>
     public void AddBefore(int id, Event e)
     {
-        if (!_events.TryGetValue(id, out var value))
-            throw new ArgumentException(
-                $"Cannot add event after id={id} because that id cannot be found."
-            );
-
-        var post = value.Node;
-        var link = _chain.AddBefore(post, e.Id);
-        _events[e.Id] = new Link(link, e);
-        _currentIds.Add(e.Id);
-        ReassignIndices();
+        AddBeforeCore(id, e);
         Notify();
     }
 
@@ -293,44 +260,7 @@ public class EventManager : BindableBase
     /// </example>
     public void AddBefore(int id, IReadOnlyList<Event> list, bool ascending)
     {
-        if (!_events.ContainsKey(id))
-            throw new ArgumentException(
-                $"Cannot add event before id={id} because that id cannot be found."
-            );
-
-        // Add in ascending order: C←B←A←Origin
-        if (ascending)
-        {
-            var previous = id;
-            foreach (var e in list)
-            {
-                var post = _events[previous].Node;
-                var link = _chain.AddBefore(post, e.Id);
-                _events[e.Id] = new Link(link, e);
-                previous = e.Id;
-            }
-        }
-        // Add in descending order: A→B→C→Origin
-        else if (list.Count > 0)
-        {
-            var first = list[0];
-            var post = _events[id].Node;
-            var firstLink = _chain.AddBefore(post, first.Id);
-            _events[first.Id] = new Link(firstLink, first);
-            var previous = first.Id;
-
-            // Continue to add the remaining events after the first event
-            foreach (var e in list.Skip(1))
-            {
-                var pre = _events[previous].Node;
-                var link = _chain.AddAfter(pre, e.Id);
-                _events[e.Id] = new Link(link, e);
-                previous = e.Id;
-            }
-        }
-
-        _currentIds.AddRange(list.Select(el => el.Id));
-        ReassignIndices();
+        AddBeforeCore(id, list, ascending);
         Notify();
     }
 
@@ -343,10 +273,7 @@ public class EventManager : BindableBase
     /// </remarks>
     public void AddLast(Event e)
     {
-        var link = _chain.AddLast(e.Id);
-        _events[e.Id] = new Link(link, e);
-        _currentIds.Add(e.Id);
-        e.Index = _events.Count;
+        AddLastCore(e);
         Notify();
     }
 
@@ -360,14 +287,7 @@ public class EventManager : BindableBase
     /// </remarks>
     public void AddLast(IReadOnlyList<Event> list)
     {
-        foreach (var e in list)
-        {
-            var link = _chain.AddLast(e.Id);
-            _events[e.Id] = new Link(link, e);
-            e.Index = _events.Count;
-        }
-
-        _currentIds.AddRange(list.Select(el => el.Id));
+        AddLastCore(list);
         Notify();
     }
 
@@ -380,10 +300,7 @@ public class EventManager : BindableBase
     /// </remarks>
     public void AddFirst(Event e)
     {
-        var link = _chain.AddFirst(e.Id);
-        _events[e.Id] = new Link(link, e);
-        _currentIds.Add(e.Id);
-        ReassignIndices();
+        AddFirstCore(e);
         Notify();
     }
 
@@ -412,34 +329,7 @@ public class EventManager : BindableBase
     /// </remarks>
     public void AddFirst(IReadOnlyList<Event> list, bool ascending)
     {
-        // Add in ascending order: C←B←A
-        if (ascending)
-        {
-            foreach (var e in list)
-            {
-                var link = _chain.AddFirst(e.Id);
-                _events[e.Id] = new Link(link, e);
-            }
-        }
-        // Add in descending order: A→B→C
-        else if (list.Count > 0)
-        {
-            var first = list[0];
-            var link = _chain.AddFirst(first.Id);
-            _events[first.Id] = new Link(link, first);
-            var previous = first.Id;
-
-            foreach (var e in list.Skip(1))
-            {
-                var pre = _events[previous].Node;
-                var nextLink = _chain.AddAfter(pre, e.Id);
-                _events[e.Id] = new Link(nextLink, e);
-                previous = e.Id;
-            }
-        }
-
-        _currentIds.AddRange(list.Select(el => el.Id));
-        ReassignIndices();
+        AddFirstCore(list, ascending);
         Notify();
     }
 
@@ -457,17 +347,7 @@ public class EventManager : BindableBase
     /// <seealso cref="ReplaceInPlace(Event)"/>
     public Event Replace(int id, Event e)
     {
-        if (!_events.TryRemove(id, out var link)) // Remove the original ID
-            throw new ArgumentException(
-                $"Cannot replace event id={id} because that id cannot be found."
-            );
-
-        var originalEvent = link.Event;
-
-        link.Node.Value = e.Id; // Set the Node's value to the new ID
-        _events[e.Id] = new Link(link.Node, e); // Add the new ID
-        _currentIds[_currentIds.IndexOf(id)] = e.Id; // Replace the ID in the list
-        e.Index = originalEvent.Index;
+        var originalEvent = ReplaceCore(id, e);
         Notify();
         return originalEvent;
     }
@@ -484,14 +364,7 @@ public class EventManager : BindableBase
     /// <seealso cref="Replace(int, Event)"/>
     public void ReplaceInPlace(Event @event)
     {
-        if (!_events.TryGetValue(@event.Id, out var original))
-            throw new ArgumentException(
-                $"Cannot replace event id={@event.Id} because that id cannot be found."
-            );
-
-        original.Node.Value = @event.Id; // Set the LinkedList value to the new ID
-        _events[@event.Id] = new Link(original.Node, @event); // Add the new ID
-        @event.Index = original.Event.Index;
+        ReplaceInPlaceCore(@event);
         Notify();
     }
 
@@ -507,16 +380,7 @@ public class EventManager : BindableBase
     /// <seealso cref="Replace(int, Event)"/>
     public void ReplaceInPlace(IReadOnlyList<Event> list)
     {
-        foreach (var e in list)
-        {
-            if (!_events.TryGetValue(e.Id, out var original))
-                throw new ArgumentException(
-                    $"Cannot replace event id={e.Id} because that id cannot be found."
-                );
-
-            original.Event.SetFields(EventField.All, e);
-        }
-        ReassignIndices();
+        ReplaceInPlaceCore(list);
         Notify();
     }
 
@@ -528,17 +392,11 @@ public class EventManager : BindableBase
     /// <exception cref="ArgumentException">If the <paramref name="id"/> is not found</exception>
     public bool Remove(int id)
     {
-        if (_events.Remove(id, out var link))
-        {
-            _chain.Remove(link.Node);
-            var result = _currentIds.Remove(id);
-            ReassignIndices();
-            Notify();
-            return result;
-        }
-        throw new ArgumentException(
-            $"Cannot remove event id={id} because that id cannot be found."
-        );
+        if (!RemoveCore(id))
+            return false;
+
+        Notify();
+        return true;
     }
 
     /// <summary>
@@ -548,21 +406,7 @@ public class EventManager : BindableBase
     /// <returns><see langword="true"/> if all events were removed</returns>
     public bool Remove(IReadOnlyList<int> list)
     {
-        if (!list.Any())
-            return false;
-        var result = true;
-
-        foreach (var id in list)
-        {
-            if (_events.Remove(id, out var link))
-            {
-                _chain.Remove(link.Node);
-            }
-            else
-                result = false;
-        }
-        _currentIds.RemoveRange(list);
-        ReassignIndices();
+        var result = RemoveCore(list);
         Notify();
         return result;
     }
@@ -572,9 +416,7 @@ public class EventManager : BindableBase
     /// </summary>
     public void Clear()
     {
-        _events.Clear();
-        _currentIds.Clear();
-        _chain.Clear();
+        ClearCore();
         Notify();
     }
 
@@ -828,16 +670,17 @@ public class EventManager : BindableBase
         // Add in A B C A B C order
         if (areAdjacent)
         {
-            AddAfter(targets[^1].Id, clones);
+            AddAfterCore(targets[^1].Id, clones);
             return clones;
         }
 
         // Add in A A B B C C order
         for (var i = 0; i < targets.Count; i++)
         {
-            AddAfter(targets[i].Id, clones[i]);
+            AddAfterCore(targets[i].Id, clones[i]);
         }
 
+        Notify();
         return clones;
     }
 
@@ -978,14 +821,14 @@ public class EventManager : BindableBase
                 rollingTime = newEvent.End;
             }
 
-            AddAfter(previous.Id, newEvent);
+            AddAfterCore(previous.Id, newEvent);
             result.Add(newEvent);
             previous = newEvent;
         }
 
         result.Last().End = goalTime;
-
-        Remove(@event.Id);
+        RemoveCore(@event.Id);
+        Notify();
         return result;
     }
 
@@ -1027,9 +870,10 @@ public class EventManager : BindableBase
             result.Add(eventA);
             result.Add(eventB);
 
-            AddAfter(id, eventA);
-            AddAfter(eventA.Id, eventB);
-            Remove(id);
+            AddAfterCore(id, eventA);
+            AddAfterCore(eventA.Id, eventB);
+            RemoveCore(id);
+            Notify();
             return result;
         }
 
@@ -1057,14 +901,15 @@ public class EventManager : BindableBase
                 rollingTime = newEvent.End;
             }
 
-            AddAfter(previous.Id, newEvent);
+            AddAfterCore(previous.Id, newEvent);
             result.Add(newEvent);
             previous = newEvent;
         }
 
         result.Last().End = goalTime;
 
-        Remove(@event.Id);
+        RemoveCore(@event.Id);
+        Notify();
         return result;
     }
 
@@ -1102,8 +947,9 @@ public class EventManager : BindableBase
         result.End = end;
         result.Text = string.Join(newline, content);
 
-        AddAfter(events[0].Id, result);
-        Remove(events.Select(e => e.Id).ToList());
+        AddAfterCore(events[0].Id, result);
+        RemoveCore(events.Select(e => e.Id).ToList());
+        Notify();
         return result;
     }
 
@@ -1139,9 +985,257 @@ public class EventManager : BindableBase
         }
 
         _currentIds.ReplaceRange(commit.Chain);
+        ReassignIndices();
         Notify();
     }
     #endregion History
+    #region Core Implementations
+
+    /// <see cref="AddAfter(int, Event)"/>
+    private void AddAfterCore(int id, Event e)
+    {
+        if (!_events.TryGetValue(id, out var value))
+            throw new ArgumentException(
+                $"Cannot add event after id={id} because that id cannot be found."
+            );
+
+        var pre = value.Node;
+        var link = _chain.AddAfter(pre, e.Id);
+        _events[e.Id] = new Link(link, e);
+        _currentIds.Add(e.Id);
+        ReassignIndices();
+    }
+
+    /// <see cref="AddAfter(int, IReadOnlyList{Event})"/>
+    private void AddAfterCore(int id, IReadOnlyList<Event> list)
+    {
+        if (!_events.ContainsKey(id))
+            throw new ArgumentException(
+                $"Cannot add event after id={id} because that id cannot be found."
+            );
+
+        var previous = id;
+        foreach (var e in list)
+        {
+            var pre = _events[previous].Node;
+            var link = _chain.AddAfter(pre, e.Id);
+            _events[e.Id] = new Link(link, e);
+            previous = e.Id;
+        }
+        _currentIds.AddRange(list.Select(l => l.Id));
+        ReassignIndices();
+    }
+
+    /// <see cref="AddBefore(int, Event)"/>
+    private void AddBeforeCore(int id, Event e)
+    {
+        if (!_events.TryGetValue(id, out var value))
+            throw new ArgumentException(
+                $"Cannot add event after id={id} because that id cannot be found."
+            );
+
+        var post = value.Node;
+        var link = _chain.AddBefore(post, e.Id);
+        _events[e.Id] = new Link(link, e);
+        _currentIds.Add(e.Id);
+        ReassignIndices();
+    }
+
+    /// <see cref="AddBefore(int, IReadOnlyList{Event}, bool)"/>
+    private void AddBeforeCore(int id, IReadOnlyList<Event> list, bool ascending)
+    {
+        if (!_events.ContainsKey(id))
+            throw new ArgumentException(
+                $"Cannot add event before id={id} because that id cannot be found."
+            );
+
+        // Add in ascending order: C←B←A←Origin
+        if (ascending)
+        {
+            var previous = id;
+            foreach (var e in list)
+            {
+                var post = _events[previous].Node;
+                var link = _chain.AddBefore(post, e.Id);
+                _events[e.Id] = new Link(link, e);
+                previous = e.Id;
+            }
+        }
+        // Add in descending order: A→B→C→Origin
+        else if (list.Count > 0)
+        {
+            var first = list[0];
+            var post = _events[id].Node;
+            var firstLink = _chain.AddBefore(post, first.Id);
+            _events[first.Id] = new Link(firstLink, first);
+            var previous = first.Id;
+
+            // Continue to add the remaining events after the first event
+            foreach (var e in list.Skip(1))
+            {
+                var pre = _events[previous].Node;
+                var link = _chain.AddAfter(pre, e.Id);
+                _events[e.Id] = new Link(link, e);
+                previous = e.Id;
+            }
+        }
+        _currentIds.AddRange(list.Select(el => el.Id));
+        ReassignIndices();
+    }
+
+    /// <see cref="AddLast(Event)"/>
+    private void AddLastCore(Event e)
+    {
+        var link = _chain.AddLast(e.Id);
+        _events[e.Id] = new Link(link, e);
+        _currentIds.Add(e.Id);
+        e.Index = _events.Count;
+    }
+
+    /// <see cref="AddLast(IReadOnlyList{Event})"/>
+    private void AddLastCore(IReadOnlyList<Event> list)
+    {
+        foreach (var e in list)
+        {
+            var link = _chain.AddLast(e.Id);
+            _events[e.Id] = new Link(link, e);
+            e.Index = _events.Count;
+        }
+        _currentIds.AddRange(list.Select(el => el.Id));
+    }
+
+    /// <see cref="AddFirst(Event)"/>
+    private void AddFirstCore(Event e)
+    {
+        var link = _chain.AddFirst(e.Id);
+        _events[e.Id] = new Link(link, e);
+        _currentIds.Add(e.Id);
+        ReassignIndices();
+    }
+
+    /// <see cref="AddFirst(IReadOnlyList{Event}, bool)"/>
+    private void AddFirstCore(IReadOnlyList<Event> list, bool ascending)
+    {
+        // Add in ascending order: C←B←A
+        if (ascending)
+        {
+            foreach (var e in list)
+            {
+                var link = _chain.AddFirst(e.Id);
+                _events[e.Id] = new Link(link, e);
+            }
+        }
+        // Add in descending order: A→B→C
+        else if (list.Count > 0)
+        {
+            var first = list[0];
+            var link = _chain.AddFirst(first.Id);
+            _events[first.Id] = new Link(link, first);
+            var previous = first.Id;
+
+            foreach (var e in list.Skip(1))
+            {
+                var pre = _events[previous].Node;
+                var nextLink = _chain.AddAfter(pre, e.Id);
+                _events[e.Id] = new Link(nextLink, e);
+                previous = e.Id;
+            }
+        }
+
+        _currentIds.AddRange(list.Select(el => el.Id));
+        ReassignIndices();
+    }
+
+    /// <see cref="Replace(int, Event)"/>
+    private Event ReplaceCore(int id, Event e)
+    {
+        if (!_events.TryRemove(id, out var link)) // Remove the original ID
+            throw new ArgumentException(
+                $"Cannot replace event id={id} because that id cannot be found."
+            );
+
+        var originalEvent = link.Event;
+
+        link.Node.Value = e.Id; // Set the Node's value to the new ID
+        _events[e.Id] = new Link(link.Node, e); // Add the new ID
+        _currentIds[_currentIds.IndexOf(id)] = e.Id; // Replace the ID in the list
+        e.Index = originalEvent.Index;
+        return originalEvent;
+    }
+
+    /// <see cref="ReplaceInPlace(Event)"/>
+    private void ReplaceInPlaceCore(Event @event)
+    {
+        if (!_events.TryGetValue(@event.Id, out var original))
+            throw new ArgumentException(
+                $"Cannot replace event id={@event.Id} because that id cannot be found."
+            );
+
+        original.Node.Value = @event.Id; // Set the LinkedList value to the new ID
+        _events[@event.Id] = new Link(original.Node, @event); // Add the new ID
+        @event.Index = original.Event.Index;
+    }
+
+    /// <see cref="ReplaceInPlace(IReadOnlyList{Event})"/>
+    private void ReplaceInPlaceCore(IReadOnlyList<Event> list)
+    {
+        foreach (var e in list)
+        {
+            if (!_events.TryGetValue(e.Id, out var original))
+                throw new ArgumentException(
+                    $"Cannot replace event id={e.Id} because that id cannot be found."
+                );
+
+            original.Event.SetFields(EventField.All, e);
+        }
+        ReassignIndices();
+    }
+
+    /// <see cref="Remove(int)"/>
+    private bool RemoveCore(int id)
+    {
+        if (_events.Remove(id, out var link))
+        {
+            _chain.Remove(link.Node);
+            var result = _currentIds.Remove(id);
+            ReassignIndices();
+            return result;
+        }
+        throw new ArgumentException(
+            $"Cannot remove event id={id} because that id cannot be found."
+        );
+    }
+
+    /// <see cref="Remove(IReadOnlyList{int})"/>
+    private bool RemoveCore(IReadOnlyList<int> list)
+    {
+        if (!list.Any())
+            return false;
+        var result = true;
+
+        foreach (var id in list)
+        {
+            if (_events.Remove(id, out var link))
+            {
+                _chain.Remove(link.Node);
+            }
+            else
+                result = false;
+        }
+        _currentIds.RemoveRange(list);
+        ReassignIndices();
+        return result;
+    }
+
+    /// <see cref="Clear()"/>
+    private void ClearCore()
+    {
+        _events.Clear();
+        _currentIds.Clear();
+        _chain.Clear();
+    }
+
+    #endregion Core Implementations
 
     /// <summary>
     /// Assign event indices
@@ -1166,7 +1260,7 @@ public class EventManager : BindableBase
         _currentIds.Clear();
         _id = 0;
 
-        AddFirst(new Event(NextId));
+        AddFirstCore(new Event(NextId));
         Notify();
     }
 
