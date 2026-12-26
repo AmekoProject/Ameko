@@ -727,10 +727,10 @@ public class EventManager : BindableBase
         before = new Event(NextId)
         {
             Style = @event.Style,
-            Start = Time.FromTime(@event.Start),
-            End = Time.FromMillis(
+            Start = Time.FromMillis(
                 Math.Max(0, (@event.Start - Time.FromSeconds(5)).TotalMilliseconds)
             ),
+            End = Time.FromTime(@event.Start),
         };
 
         AddFirst(before);
@@ -862,6 +862,10 @@ public class EventManager : BindableBase
         {
             newEvent.Start = target.Start - Time.FromSeconds(5);
         }
+
+        if (newEvent.Start > newEvent.End)
+            newEvent.Start = newEvent.End;
+
         AddBefore(target.Id, newEvent);
         return newEvent;
     }
@@ -896,6 +900,10 @@ public class EventManager : BindableBase
         {
             newEvent.End = target.End + Time.FromSeconds(5);
         }
+
+        if (newEvent.End < newEvent.Start)
+            newEvent.End = newEvent.Start;
+
         AddAfter(target.Id, newEvent);
         return newEvent;
     }
