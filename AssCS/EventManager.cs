@@ -48,18 +48,15 @@ public class EventManager : BindableBase
     /// </summary>
     /// <remarks>
     /// The order is determined by the internal LinkedList structure.
-    /// This accessor also assigns each event its current <see cref="Event.Index"/> (1-based)
     /// </remarks>
     public IReadOnlyList<Event> Events
     {
         get
         {
             var result = new List<Event>(_events.Count);
-            var index = 1;
             for (var node = _chain.First; node != null; node = node.Next)
             {
                 var @event = _events[node.Value].Event;
-                @event.Index = index++;
                 result.Add(@event);
             }
             return result;
@@ -193,6 +190,7 @@ public class EventManager : BindableBase
         var link = _chain.AddAfter(pre, e.Id);
         _events[e.Id] = new Link(link, e);
         _currentIds.Add(e.Id);
+        ReassignIndices();
         Notify();
     }
 
@@ -229,6 +227,7 @@ public class EventManager : BindableBase
         }
 
         _currentIds.AddRange(list.Select(l => l.Id));
+        ReassignIndices();
         Notify();
     }
 
@@ -260,6 +259,7 @@ public class EventManager : BindableBase
         var link = _chain.AddBefore(post, e.Id);
         _events[e.Id] = new Link(link, e);
         _currentIds.Add(e.Id);
+        ReassignIndices();
         Notify();
     }
 
@@ -330,6 +330,7 @@ public class EventManager : BindableBase
         }
 
         _currentIds.AddRange(list.Select(el => el.Id));
+        ReassignIndices();
         Notify();
     }
 
@@ -345,6 +346,7 @@ public class EventManager : BindableBase
         var link = _chain.AddLast(e.Id);
         _events[e.Id] = new Link(link, e);
         _currentIds.Add(e.Id);
+        e.Index = _events.Count;
         Notify();
     }
 
@@ -362,6 +364,7 @@ public class EventManager : BindableBase
         {
             var link = _chain.AddLast(e.Id);
             _events[e.Id] = new Link(link, e);
+            e.Index = _events.Count;
         }
 
         _currentIds.AddRange(list.Select(el => el.Id));
@@ -380,6 +383,7 @@ public class EventManager : BindableBase
         var link = _chain.AddFirst(e.Id);
         _events[e.Id] = new Link(link, e);
         _currentIds.Add(e.Id);
+        ReassignIndices();
         Notify();
     }
 
@@ -435,6 +439,7 @@ public class EventManager : BindableBase
         }
 
         _currentIds.AddRange(list.Select(el => el.Id));
+        ReassignIndices();
         Notify();
     }
 
@@ -462,6 +467,7 @@ public class EventManager : BindableBase
         link.Node.Value = e.Id; // Set the Node's value to the new ID
         _events[e.Id] = new Link(link.Node, e); // Add the new ID
         _currentIds[_currentIds.IndexOf(id)] = e.Id; // Replace the ID in the list
+        e.Index = originalEvent.Index;
         Notify();
         return originalEvent;
     }
@@ -485,7 +491,7 @@ public class EventManager : BindableBase
 
         original.Node.Value = @event.Id; // Set the LinkedList value to the new ID
         _events[@event.Id] = new Link(original.Node, @event); // Add the new ID
-
+        @event.Index = original.Event.Index;
         Notify();
     }
 
@@ -510,6 +516,7 @@ public class EventManager : BindableBase
 
             original.Event.SetFields(EventField.All, e);
         }
+        ReassignIndices();
         Notify();
     }
 
@@ -525,6 +532,7 @@ public class EventManager : BindableBase
         {
             _chain.Remove(link.Node);
             var result = _currentIds.Remove(id);
+            ReassignIndices();
             Notify();
             return result;
         }
@@ -554,6 +562,7 @@ public class EventManager : BindableBase
                 result = false;
         }
         _currentIds.RemoveRange(list);
+        ReassignIndices();
         Notify();
         return result;
     }
@@ -819,7 +828,7 @@ public class EventManager : BindableBase
         // Add in A B C A B C order
         if (areAdjacent)
         {
-            AddAfter(targets.Last().Id, clones);
+            AddAfter(targets[^1].Id, clones);
             return clones;
         }
 
@@ -1133,6 +1142,19 @@ public class EventManager : BindableBase
         Notify();
     }
     #endregion History
+
+    /// <summary>
+    /// Assign event indices
+    /// </summary>
+    private void ReassignIndices()
+    {
+        var index = 1;
+        for (var node = _chain.First; node != null; node = node.Next)
+        {
+            var @event = _events[node.Value].Event;
+            @event.Index = index++;
+        }
+    }
 
     /// <summary>
     /// Clear everything and load in a default event

@@ -141,7 +141,7 @@ public partial class Event(int id) : BindableBase, IEntry
     /// <summary>
     /// Row number in the document
     /// </summary>
-    public int Index { get; set; }
+    public int Index { get; internal set; }
 
     /// <summary>
     /// IDs of extradata linked to this event
