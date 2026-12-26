@@ -19,7 +19,7 @@ public class TimeTests
         var timeSpan = TimeSpan.FromSeconds(-1);
         var t = new Time(timeSpan);
 
-        await Assert.That(t).IsEqualTo(Time.FromSeconds(0));
+        await Assert.That(t).IsEqualTo(Time.Zero);
     }
 
     [Test]
@@ -30,7 +30,7 @@ public class TimeTests
 
         var t3 = t1 - t2;
 
-        await Assert.That(t3).IsEqualTo(Time.FromSeconds(0));
+        await Assert.That(t3).IsEqualTo(Time.Zero);
     }
 
     [Test]

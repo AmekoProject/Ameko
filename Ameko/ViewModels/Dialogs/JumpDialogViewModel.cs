@@ -11,7 +11,7 @@ public class JumpDialogViewModel : ViewModelBase
 {
     public int Frame { get; set; }
     public int Line { get; set; } = 1;
-    public Time Time { get; set; } = Time.FromSeconds(0);
+    public Time Time { get; set; } = Time.Zero;
     public bool VideoLoaded { get; set; }
 
     public ReactiveCommand<RxVoid, JumpDialogClosedMessage> ConfirmCommand { get; }

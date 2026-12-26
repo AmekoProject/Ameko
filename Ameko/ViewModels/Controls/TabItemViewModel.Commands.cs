@@ -250,7 +250,7 @@ public partial class TabItemViewModel
             var @event = Workspace.Document.EventManager.InsertBefore(
                 Workspace.SelectionManager.ActiveEvent
             );
-            @event.Start = Workspace.MediaController.CurrentTime ?? Time.FromSeconds(0);
+            @event.Start = Workspace.MediaController.CurrentTime ?? Time.Zero;
             @event.End = @event.Start + Time.FromSeconds(5);
             Workspace.Commit(@event, ChangeType.AddEvent);
             Workspace.SelectionManager.Select(@event);
@@ -269,7 +269,7 @@ public partial class TabItemViewModel
             var @event = Workspace.Document.EventManager.InsertAfter(
                 Workspace.SelectionManager.ActiveEvent
             );
-            @event.Start = Workspace.MediaController.CurrentTime ?? Time.FromSeconds(0);
+            @event.Start = Workspace.MediaController.CurrentTime ?? Time.Zero;
             @event.End = @event.Start + Time.FromSeconds(5);
             Workspace.Commit(@event, ChangeType.AddEvent);
             Workspace.SelectionManager.Select(@event);
@@ -304,7 +304,7 @@ public partial class TabItemViewModel
             if (nextEvent is null) // We're deleting the only event, need a new "default event"
             {
                 nextEvent = eventManager.GetOrCreateAfter(toRemove.Id);
-                nextEvent.Start = Time.FromSeconds(0);
+                nextEvent.Start = Time.Zero;
                 nextEvent.End = Time.FromSeconds(5);
 
                 eventManager.Remove(toRemove.Id);

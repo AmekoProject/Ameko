@@ -955,7 +955,7 @@ public partial class MainWindowViewModel
                 return;
             }
 
-            if (result.Time != Time.FromSeconds(0))
+            if (result.Time != Time.Zero)
             {
                 wsp.MediaController.SeekTo(result.Time);
                 return;

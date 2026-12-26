@@ -24,7 +24,7 @@ public partial class Event(int id) : BindableBase, IEntry
 
     private bool _isComment;
     private int _layer = Options.DefaultLayer;
-    private Time _start = Time.FromSeconds(0);
+    private Time _start = Time.Zero;
     private Time _end = Time.FromSeconds(5);
     private string _style = "Default";
     private string _actor = string.Empty;

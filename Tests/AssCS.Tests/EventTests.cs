@@ -125,7 +125,7 @@ public class EventTests
     [Test]
     public async Task CollidesWith()
     {
-        var e1 = new Event(1) { Start = Time.FromSeconds(0), End = Time.FromSeconds(5) };
+        var e1 = new Event(1) { Start = Time.Zero, End = Time.FromSeconds(5) };
         var e2 = new Event(2) { Start = Time.FromSeconds(2.5), End = Time.FromSeconds(7.5) };
         var e3 = new Event(3) { Start = Time.FromSeconds(10), End = Time.FromSeconds(15) };
 
@@ -209,7 +209,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -222,7 +222,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -235,7 +235,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = @"The quick brown fox\Njumps \over the lazy dog",
         };
@@ -248,7 +248,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox \\N jumps over the lazy dog",
         };
@@ -261,7 +261,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\hjumps over the lazy dog",
         };
@@ -274,7 +274,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog\\N",
         };
@@ -287,7 +287,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 @"The quick {\i1}brown{\i0} fox{it could be an artic fox} jumps over the lazy dog",
@@ -301,7 +301,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、ご覧のスポンサーの提供でお送りします。",
         };
@@ -314,14 +314,14 @@ public class EventTests
     {
         var e1 = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "\u1100\u1161\u11a8", // 각
         };
 
         var e2 = new Event(2)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "\uac01", // 각
         };
@@ -334,14 +334,14 @@ public class EventTests
     {
         var e1 = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "ﬃ",
         };
 
         var e2 = new Event(2)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "ffi",
         };
@@ -354,7 +354,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 "He said, \"Hello world!\"\\N彼は「おはよう世界！」と言いました。\\nОн сказал: «Здравствуй, мир!»",
@@ -369,7 +369,7 @@ public class EventTests
         Options.CpsIncludesPunctuation = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps?! Over the lazy dog.",
         };
@@ -383,7 +383,7 @@ public class EventTests
         Options.CpsIncludesPunctuation = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps?! Over the lazy dog.",
         };
@@ -397,7 +397,7 @@ public class EventTests
         Options.CpsIncludesPunctuation = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして。君の名前は？",
         };
@@ -411,7 +411,7 @@ public class EventTests
         Options.CpsIncludesPunctuation = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして。君の名前は？",
         };
@@ -425,7 +425,7 @@ public class EventTests
         Options.CpsIncludesWhitespace = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -439,7 +439,7 @@ public class EventTests
         Options.CpsIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -453,7 +453,7 @@ public class EventTests
         Options.CpsIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして　君の名前は",
         };
@@ -467,7 +467,7 @@ public class EventTests
         Options.CpsIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして　君の名前は",
         };
@@ -480,7 +480,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -493,7 +493,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 @"The quick {\i1}brown{\i0} fox{it could be an artic fox} jumps over the lazy dog",
@@ -507,7 +507,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -520,7 +520,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 @"The quick {\i1}brown{\i0} fox{it could be an artic fox}\Njumps over the lazy dog",
@@ -534,7 +534,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、\\nご覧のスポンサーの提供でお送りします。",
         };
@@ -547,7 +547,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "\u1100\u1161\u11a8\\N\uac01", // 각 \n 각
         };
@@ -560,7 +560,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "ﬃ\\Nffi",
         };
@@ -573,7 +573,7 @@ public class EventTests
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 "He said, \"Hello world!\"\\N彼は「おはよう世界！」と言いました。\\nОн сказал: «Здравствуй, мир!»",
@@ -588,7 +588,7 @@ public class EventTests
         Options.LineWidthIncludesWhitespace = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -602,7 +602,7 @@ public class EventTests
         Options.LineWidthIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -616,7 +616,7 @@ public class EventTests
         Options.LineWidthIncludesWhitespace = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、\\nご覧のスポンサー　の提供でお送りします。",
         };
@@ -630,7 +630,7 @@ public class EventTests
         Options.LineWidthIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、\\nご覧のスポンサー　の提供でお送りします。",
         };
