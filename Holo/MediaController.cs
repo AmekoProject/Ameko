@@ -452,12 +452,13 @@ public class MediaController : BindableBase
             return;
 
         Stop();
+
+        if (selection.Count == 0)
+            return;
+
         var startTime = selection.Min(e => e.Start);
         var endTime = selection.Max(e => e.End);
         _logger.LogDebug("Playing selection [{StartTime}, {EndTime}]", startTime, endTime);
-
-        if (startTime is null || endTime is null)
-            return;
 
         var startFrame = VideoInfo.FrameFromTime(startTime);
         var endFrame = VideoInfo.FrameFromTime(endTime) - 1; // Stop on the last frame including the selection
@@ -1104,18 +1105,16 @@ public class MediaController : BindableBase
             _provider.PreloadFontDirectory(fontDir.LocalPath);
         }
 
-        var fromTime =
-            target switch
-            {
-                ProfileTarget.All => document.EventManager.Events.Select(e => e.Start).Min(),
-                _ => selection.Select(e => e.Start).Min(),
-            } ?? Time.Zero;
-        var toTime =
-            target switch
-            {
-                ProfileTarget.All => document.EventManager.Events.Select(e => e.End).Max(),
-                _ => selection.Select(e => e.End).Max(),
-            } ?? Time.Zero;
+        var fromTime = target switch
+        {
+            ProfileTarget.All => document.EventManager.Events.Select(e => e.Start).Min(),
+            _ => selection.Select(e => e.Start).Min(),
+        };
+        var toTime = target switch
+        {
+            ProfileTarget.All => document.EventManager.Events.Select(e => e.End).Max(),
+            _ => selection.Select(e => e.End).Max(),
+        };
         var fromFrame = VideoInfo.FrameFromTime(fromTime);
         var toFrame = VideoInfo.FrameFromTime(toTime);
 

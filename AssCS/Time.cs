@@ -9,9 +9,9 @@ namespace AssCS;
 /// This API supports millisecond precision, but note that
 /// precision will be dropped to centiseconds for export.
 /// </remarks>
-public class Time : BindableBase, IComparable<Time>
+public readonly record struct Time : IComparable<Time>
 {
-    private TimeSpan _local;
+    private readonly TimeSpan _local;
 
     /// <summary>
     /// Total number of hours
@@ -73,35 +73,6 @@ public class Time : BindableBase, IComparable<Time>
     public string MillisecondText => $"{Hours}:{Minutes:00}:{Seconds:00}.{Milliseconds:000}";
 
     /// <summary>
-    /// Updatable text for GUIs
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This field is intended to be used as a two-way binding.
-    /// GET returns an ass-formatted string, and SET takes in
-    /// an ass-formatted string.
-    /// </para>
-    /// <para>
-    /// The caller must take responsibility for ensuring
-    /// that inputs are valid timestamps.
-    /// </para>
-    /// </remarks>
-    public string UpdatableText
-    {
-        get => AsAss();
-        set
-        {
-            var splits = value.Split(':', '.');
-            if (splits.Length != 4)
-                throw new ArgumentException($"Time: {value} is an invalid timecode.");
-            int[] multiplier = [3600 * 1000, 60 * 1000, 1000, 10];
-            long millis = splits.Select((t, i) => Convert.ToInt64(t) * multiplier[i]).Sum();
-            _local = TimeSpan.FromMilliseconds(millis);
-            RaisePropertyChanged();
-        }
-    }
-
-    /// <summary>
     /// Get the ass representation of this time
     /// </summary>
     /// <returns>Ass-formatted string</returns>
@@ -122,7 +93,7 @@ public class Time : BindableBase, IComparable<Time>
         if (splits.Length != 4)
             throw new ArgumentException($"Time: {data} is an invalid timecode.");
         int[] multiplier = [3600 * 1000, 60 * 1000, 1000, 10];
-        long millis = splits.Select((t, i) => Convert.ToInt64(t) * multiplier[i]).Sum();
+        var millis = splits.Select((t, i) => Convert.ToInt64(t) * multiplier[i]).Sum();
         return FromMillis(millis);
     }
 
@@ -138,7 +109,7 @@ public class Time : BindableBase, IComparable<Time>
         if (splits.Length != 4)
             throw new ArgumentException($"Time: {data} is an invalid timecode.");
         int[] multiplier = [3600 * 1000, 60 * 1000, 1000, 1];
-        long millis = splits.Select((t, i) => Convert.ToInt64(t) * multiplier[i]).Sum();
+        var millis = splits.Select((t, i) => Convert.ToInt64(t) * multiplier[i]).Sum();
         return FromMillis(millis);
     }
 
@@ -169,13 +140,6 @@ public class Time : BindableBase, IComparable<Time>
     /// <param name="secs">Number of seconds</param>
     /// <returns>Time object</returns>
     public static Time FromSeconds(double secs) => new(TimeSpan.FromSeconds(secs));
-
-    /// <summary>
-    /// Create a Time object from another Time
-    /// </summary>
-    /// <param name="t">Time object</param>
-    /// <returns>Time object</returns>
-    public static Time FromTime(Time t) => new(t);
 
     /// <summary>
     /// Create a Time object at t=0
@@ -211,31 +175,10 @@ public class Time : BindableBase, IComparable<Time>
         _local = t;
     }
 
-    /// <summary>
-    /// Initialize a time from another Time
-    /// </summary>
-    /// <param name="t">Time object</param>
-    public Time(Time t)
-    {
-        _local = TimeSpan.FromMilliseconds(t.TotalMilliseconds);
-    }
-
     /// <inheritdoc />
-    public int CompareTo(Time? other)
+    public int CompareTo(Time other)
     {
-        return other is null ? 1 : _local.TotalMilliseconds.CompareTo(other.TotalMilliseconds);
-    }
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj)
-    {
-        return obj is Time time && _local.TotalMilliseconds.Equals(time._local.TotalMilliseconds);
-    }
-
-    /// <inheritdoc />
-    public override int GetHashCode()
-    {
-        return 1;
+        return _local.CompareTo(other._local);
     }
 
     /// <summary>
@@ -246,7 +189,7 @@ public class Time : BindableBase, IComparable<Time>
     /// <exception cref="ArgumentNullException">If <paramref name="times"/> is null</exception>
     public static Time Max(params Time[] times)
     {
-        return times.Max() ?? throw new ArgumentNullException(nameof(times));
+        return times.Max();
     }
 
     /// <summary>
@@ -257,32 +200,10 @@ public class Time : BindableBase, IComparable<Time>
     /// <exception cref="ArgumentNullException">If <paramref name="times"/> is null</exception>
     public static Time Min(params Time[] times)
     {
-        return times.Min() ?? throw new ArgumentNullException(nameof(times));
+        return times.Min();
     }
 
     #region Operators
-
-    /// <summary>
-    /// Equality operator
-    /// </summary>
-    /// <param name="left">left time</param>
-    /// <param name="right">right time</param>
-    /// <returns><see langword="true"/> if the times are equal</returns>
-    public static bool operator ==(Time? left, Time? right)
-    {
-        return left?._local.TotalMilliseconds.Equals(right?._local.TotalMilliseconds) is true;
-    }
-
-    /// <summary>
-    /// Inequality operator
-    /// </summary>
-    /// <param name="left">left time</param>
-    /// <param name="right">right time</param>
-    /// <returns><see langword="true"/> if the times are not equal</returns>
-    public static bool operator !=(Time? left, Time? right)
-    {
-        return !(left == right);
-    }
 
     /// <summary>
     /// Addition operator

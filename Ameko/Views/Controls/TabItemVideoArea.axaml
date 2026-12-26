@@ -145,7 +145,7 @@
         <TextBox
           IsReadOnly="true"
           FontFamily="{StaticResource MartianMono}"
-          Text="{Binding Workspace.MediaController.CurrentTime.MillisecondText,
+          Text="{Binding Workspace.MediaController.CurrentTime.Value.MillisecondText,
                                         FallbackValue='0:00:00.000'}"
           ToolTip.Tip="{x:Static i18n:Resources.Video_Time_ToolTip}"
           Classes="Small"

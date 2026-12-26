@@ -57,23 +57,4 @@ public class TimeTests
 
         await Assert.That(t.AsAss()).IsEqualTo("0:02:10.57");
     }
-
-    [Test]
-    public async Task UpdatableText()
-    {
-        Time t = new() { UpdatableText = "0:02:10.57" };
-
-        await Assert.That(t.UpdatableText).IsEqualTo("0:02:10.57");
-    }
-
-    [Test]
-    public async Task UpdatableText_Malformed()
-    {
-        Time t = new();
-
-        await Assert
-            .That(() => t.UpdatableText = "0:02:10;57")
-            .Throws<ArgumentException>()
-            .WithMessage("Time: 0:02:10;57 is an invalid timecode.");
-    }
 }

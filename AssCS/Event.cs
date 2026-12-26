@@ -224,10 +224,10 @@ public partial class Event(int id) : BindableBase, IEntry
                     Layer = other.Layer;
                     break;
                 case EventField.StartTime:
-                    Start = Time.FromTime(other.Start);
+                    Start = other.Start;
                     break;
                 case EventField.EndTime:
-                    End = Time.FromTime(other.End);
+                    End = other.End;
                     break;
                 case EventField.Style:
                     Style = other.Style;
@@ -410,8 +410,8 @@ public partial class Event(int id) : BindableBase, IEntry
         {
             _isComment = e.IsComment,
             _layer = e.Layer,
-            _start = Time.FromTime(e.Start),
-            _end = Time.FromTime(e.End),
+            _start = e.Start,
+            _end = e.End,
             _style = e.Style,
             _actor = e.Actor,
             _margins =
@@ -439,8 +439,8 @@ public partial class Event(int id) : BindableBase, IEntry
         {
             IsComment = IsComment,
             Layer = Layer,
-            Start = Time.FromTime(Start),
-            End = Time.FromTime(End),
+            Start = Start,
+            End = End,
             Style = Style,
             Actor = Actor,
             Margins =
@@ -470,8 +470,8 @@ public partial class Event(int id) : BindableBase, IEntry
         {
             IsComment = IsComment,
             Layer = Layer,
-            Start = Time.FromTime(Start),
-            End = Time.FromTime(End),
+            Start = Start,
+            End = End,
             Style = Style,
             Actor = Actor,
             Margins =

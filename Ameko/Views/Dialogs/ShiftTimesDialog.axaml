@@ -75,7 +75,8 @@
           Grid.Row="0"
           AcceptsReturn="False"
           AcceptsTab="False"
-          Text="{Binding ShiftTime.UpdatableText}"
+          Text="{Binding ShiftTime,
+                         Converter={x:Static converters:AssTimeConverter.Instance}}"
           IsEnabled="{Binding ShiftType,
                                              Converter={StaticResource EnumConverter},
                                              ConverterParameter={x:Static dm:ShiftTimesType.Time}}"

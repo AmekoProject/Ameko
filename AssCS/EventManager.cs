@@ -552,7 +552,7 @@ public class EventManager : BindableBase
         after = new Event(NextId)
         {
             Style = @event.Style,
-            Start = Time.FromTime(@event.End),
+            Start = @event.End,
             End = @event.End + Time.FromSeconds(5),
         };
 
@@ -581,7 +581,7 @@ public class EventManager : BindableBase
             Start = Time.FromMillis(
                 Math.Max(0, (@event.Start - Time.FromSeconds(5)).TotalMilliseconds)
             ),
-            End = Time.FromTime(@event.Start),
+            End = @event.Start,
         };
 
         AddFirst(before);
@@ -696,11 +696,7 @@ public class EventManager : BindableBase
     /// </remarks>
     public Event InsertBefore(Event target)
     {
-        var newEvent = new Event(NextId)
-        {
-            Style = target.Style,
-            End = Time.FromTime(target.Start),
-        };
+        var newEvent = new Event(NextId) { Style = target.Style, End = target.Start };
 
         var before = GetBefore(target.Id);
         if (before is not null)
@@ -734,11 +730,7 @@ public class EventManager : BindableBase
     /// </remarks>
     public Event InsertAfter(Event target)
     {
-        var newEvent = new Event(NextId)
-        {
-            Style = target.Style,
-            Start = Time.FromTime(target.End),
-        };
+        var newEvent = new Event(NextId) { Style = target.Style, Start = target.End };
 
         var after = GetAfter(target.Id);
         if (after is not null)
@@ -804,7 +796,7 @@ public class EventManager : BindableBase
             newEvent.Text = segment;
             if (!keepTimes) // Calculate start/end times using CPS
             {
-                newEvent.Start = Time.FromTime(rollingTime);
+                newEvent.Start = rollingTime;
 
                 var remainingDuration = Math.Max(
                     0,
@@ -853,20 +845,20 @@ public class EventManager : BindableBase
         List<Event> result = [];
 
         // If a split time has been specified, just use that
-        if (splitTime is not null)
+        if (splitTime is { } time)
         {
-            if (splitTime > @event.End)
-                splitTime = @event.End;
-            if (splitTime < @event.Start)
-                splitTime = @event.Start;
+            if (time > @event.End)
+                time = @event.End;
+            if (time < @event.Start)
+                time = @event.Start;
 
             var eventA = Event.FromEvent(NextId, @event);
             var eventB = Event.FromEvent(NextId, @event);
 
             eventA.Text = segments[0];
             eventB.Text = segments[1];
-            eventA.End = splitTime;
-            eventB.Start = splitTime;
+            eventA.End = time;
+            eventB.Start = time;
             result.Add(eventA);
             result.Add(eventB);
 
@@ -889,7 +881,7 @@ public class EventManager : BindableBase
             newEvent.Text = segment;
             if (!keepTimes) // Calculate start/end times using CPS
             {
-                newEvent.Start = Time.FromTime(rollingTime);
+                newEvent.Start = rollingTime;
                 newEvent.End =
                     rollingTime
                     + Time.FromMillis(

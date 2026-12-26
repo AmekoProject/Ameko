@@ -167,7 +167,8 @@
           AcceptsTab="False"
           TextAlignment="Center"
           FontFamily="{StaticResource MartianMono}"
-          Text="{Binding Workspace.SelectionManager.ActiveEvent.Start.UpdatableText}"
+          Text="{Binding Workspace.SelectionManager.ActiveEvent.Start,
+                         Converter={x:Static converters:AssTimeConverter.Instance}}"
           ToolTip.Tip="{x:Static i18n:Resources.Editor_StartBox_ToolTip}"
           TextChanged="AnyControl_EventTimeChanged"
         />
@@ -180,7 +181,8 @@
           AcceptsTab="False"
           TextAlignment="Center"
           FontFamily="{StaticResource MartianMono}"
-          Text="{Binding Workspace.SelectionManager.ActiveEvent.End.UpdatableText}"
+          Text="{Binding Workspace.SelectionManager.ActiveEvent.End,
+                         Converter={x:Static converters:AssTimeConverter.Instance}}"
           ToolTip.Tip="{x:Static i18n:Resources.Editor_EndBox_ToolTip}"
           TextChanged="AnyControl_EventTimeChanged"
         />
