@@ -61,6 +61,7 @@ pub fn RenderEventsView(
     const is_stereo = g_ctx.*.ffms.channel_count == 2;
     const sample_rate: f64 = @floatFromInt(g_ctx.*.ffms.sample_rate);
     if (sample_rate == 0) return;
+    if (!std.math.isFinite(ms_per_pixel) or ms_per_pixel <= 0) return;
 
     const bmp_height_u: usize = @intCast(bmp.*.height);
     const bmp_pitch_u: usize = @intCast(bmp.*.pitch);
@@ -165,6 +166,7 @@ pub fn RenderSyllablesView(
     const is_stereo = g_ctx.*.ffms.channel_count == 2;
     const sample_rate: f64 = @floatFromInt(g_ctx.*.ffms.sample_rate);
     if (sample_rate == 0) return;
+    if (!std.math.isFinite(ms_per_pixel) or ms_per_pixel <= 0) return;
 
     const bmp_width_u: usize = @intCast(bmp.*.width);
     const bmp_height_u: usize = @intCast(bmp.*.height);
@@ -509,7 +511,7 @@ fn DrawEventBound(
     const end_x = (evt_end_ms - view.start_ms) / ms_per_pixel;
 
     // Draw starting post
-    if (start_x >= 0) {
+    if (start_x >= 0 and start_x < view.bmp_width_f) {
         const color = if (is_active) color_event_start else color_event_deactivated;
         DrawLine(bmp, @intFromFloat(start_x), view.gutter_half, view.bmp_height - view.gutter_half, color);
     }
@@ -522,18 +524,18 @@ fn DrawEventBound(
     if (evt_start_ms == evt_end_ms or start_x == end_x) return; // Stop here if 0-duration or 0-width
 
     // Draw ending post
-    if (end_x < view.bmp_width_f) {
+    if (end_x >= 0 and end_x < view.bmp_width_f) {
         const color = if (is_active) color_event_end else color_event_deactivated;
         DrawLine(bmp, @intFromFloat(end_x), view.gutter_half, view.bmp_height - view.gutter_half, color);
     }
     // Make thicker if we can
-    if (end_x >= 1 and end_x - 1 > start_x + 1) {
+    if (end_x >= 1 and end_x - 1 < view.bmp_width_f and end_x - 1 > start_x + 1) {
         const color = if (is_active) color_event_end else color_event_deactivated;
         DrawLine(bmp, @intFromFloat(end_x - 1), view.gutter_half, view.bmp_height - view.gutter_half, color);
     }
 
-    const start_x_u: usize = @intFromFloat(@max(0, start_x));
-    const end_x_u: usize = @intFromFloat(@min(view.bmp_width_f, end_x));
+    const start_x_u: usize = @intFromFloat(std.math.clamp(start_x, 0, view.bmp_width_f));
+    const end_x_u: usize = @intFromFloat(std.math.clamp(end_x, 0, view.bmp_width_f));
 
     if (start_x_u >= end_x_u)
         return;
