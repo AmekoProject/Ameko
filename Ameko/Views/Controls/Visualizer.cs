@@ -78,7 +78,7 @@ public class Visualizer : OpenGlControlBase
         _shader = new Shader(
             _gl,
             gl.ContextInfo.Version,
-            new Uri("avares://Ameko/Assets/Shaders/main.vert"),
+            new Uri("avares://Ameko/Assets/Shaders/visualization.vert"),
             new Uri("avares://Ameko/Assets/Shaders/visualization.frag")
         );
 
