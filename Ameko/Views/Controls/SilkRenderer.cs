@@ -90,8 +90,8 @@ public class SilkRenderer : OpenGlControlBase
         _vao.VertexAttributePointer(vertexLocation, 3, VertexAttribPointerType.Float, 5, 0); // Position
         _vao.VertexAttributePointer(texCoordLocation, 2, VertexAttribPointerType.Float, 5, 3); // Texture coords
 
-        _textureV = new Texture(_gl);
-        _textureS = new Texture(_gl);
+        _textureV = new Texture(_gl, true);
+        _textureS = new Texture(_gl, false);
     }
 
     protected override void OnOpenGlDeinit(GlInterface gl)

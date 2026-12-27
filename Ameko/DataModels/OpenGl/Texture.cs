@@ -10,12 +10,12 @@ public class Texture : IDisposable
     private readonly uint _handle;
     private readonly GL _gl;
 
-    public Texture(GL gl)
+    public Texture(GL gl, bool applySwizzle)
     {
         _gl = gl;
         _handle = _gl.GenTexture();
         Bind();
-        SetTextureParams();
+        SetTextureParams(applySwizzle);
     }
 
     /// <summary>
@@ -73,7 +73,37 @@ public class Texture : IDisposable
         }
     }
 
-    private void SetTextureParams()
+    /// <summary>
+    /// Set a single-channel, 8-bit texture
+    /// </summary>
+    /// <param name="width">Width of the texture</param>
+    /// <param name="height">Height of the texture</param>
+    /// <param name="pitch">Pitch of the texture</param>
+    /// <param name="data">Pixels</param>
+    public unsafe void SetTextureR8(uint width, uint height, uint pitch, byte* data)
+    {
+        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
+
+        _gl.PixelStore(PixelStoreParameter.UnpackRowLength, (int)pitch);
+
+        _gl.TexImage2D(
+            GLEnum.Texture2D,
+            0,
+            InternalFormat.R8,
+            width,
+            height,
+            0,
+            PixelFormat.Red,
+            PixelType.UnsignedByte,
+            data
+        );
+
+        // Restore default unpack state.
+        _gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
+        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
+    }
+
+    private void SetTextureParams(bool applySwizzle)
     {
         _gl.TexParameter(
             TextureTarget.Texture2D,
@@ -96,6 +126,9 @@ public class Texture : IDisposable
             TextureParameterName.TextureWrapT,
             (int)TextureWrapMode.ClampToEdge
         );
+
+        if (!applySwizzle)
+            return;
 
         // Swizzle B and R to get BGRA8888
         _gl.TexParameter(
