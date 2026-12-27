@@ -10,6 +10,9 @@ public class Texture : IDisposable
     private readonly uint _handle;
     private readonly GL _gl;
 
+    private uint _width;
+    private uint _height;
+
     public Texture(GL gl, bool applySwizzle)
     {
         _gl = gl;
@@ -36,14 +39,32 @@ public class Texture : IDisposable
     /// <param name="data">Pixels</param>
     public unsafe void SetTexture(uint width, uint height, byte* data)
     {
-        _gl.TexImage2D(
+        if (_width != width || _height != height)
+        {
+            _gl.TexImage2D(
+                GLEnum.Texture2D,
+                0,
+                InternalFormat.R8,
+                width,
+                height,
+                0,
+                PixelFormat.Red,
+                PixelType.UnsignedByte,
+                null
+            );
+
+            _width = width;
+            _height = height;
+        }
+
+        _gl.TexSubImage2D(
             GLEnum.Texture2D,
             0,
-            InternalFormat.Rgba,
+            0,
+            0,
             width,
             height,
-            0,
-            PixelFormat.Rgba,
+            PixelFormat.Red,
             PixelType.UnsignedByte,
             data
         );
@@ -59,14 +80,32 @@ public class Texture : IDisposable
     {
         fixed (byte* ptr = data)
         {
-            _gl.TexImage2D(
+            if (_width != width || _height != height)
+            {
+                _gl.TexImage2D(
+                    GLEnum.Texture2D,
+                    0,
+                    InternalFormat.R8,
+                    width,
+                    height,
+                    0,
+                    PixelFormat.Red,
+                    PixelType.UnsignedByte,
+                    null
+                );
+
+                _width = width;
+                _height = height;
+            }
+
+            _gl.TexSubImage2D(
                 GLEnum.Texture2D,
                 0,
-                InternalFormat.Rgba,
+                0,
+                0,
                 width,
                 height,
-                0,
-                PixelFormat.Rgba,
+                PixelFormat.Red,
                 PixelType.UnsignedByte,
                 ptr
             );
@@ -83,16 +122,33 @@ public class Texture : IDisposable
     public unsafe void SetTextureR8(uint width, uint height, uint pitch, byte* data)
     {
         _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
-
         _gl.PixelStore(PixelStoreParameter.UnpackRowLength, (int)pitch);
 
-        _gl.TexImage2D(
+        if (_width != width || _height != height)
+        {
+            _gl.TexImage2D(
+                GLEnum.Texture2D,
+                0,
+                InternalFormat.R8,
+                width,
+                height,
+                0,
+                PixelFormat.Red,
+                PixelType.UnsignedByte,
+                null
+            );
+
+            _width = width;
+            _height = height;
+        }
+
+        _gl.TexSubImage2D(
             GLEnum.Texture2D,
             0,
-            InternalFormat.R8,
+            0,
+            0,
             width,
             height,
-            0,
             PixelFormat.Red,
             PixelType.UnsignedByte,
             data
