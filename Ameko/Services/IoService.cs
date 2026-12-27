@@ -1142,11 +1142,12 @@ public class IoService(
                 );
                 break;
             case SaveFrameMode.SubtitlesOnly:
-                bmp.InstallPixels(
-                    imageInfo,
-                    (nint)group->SubtitleFrame->Data,
-                    group->SubtitleFrame->Pitch
-                );
+                // TODO: Re-implement
+                // bmp.InstallPixels(
+                //     imageInfo,
+                //     (nint)group->SubtitleFrame->Data,
+                //     group->SubtitleFrame->Pitch
+                // );
                 break;
             case SaveFrameMode.Full:
             {
@@ -1157,11 +1158,12 @@ public class IoService(
                     (nint)group->VideoFrame->Data,
                     group->VideoFrame->Pitch
                 );
-                sub.InstallPixels(
-                    imageInfo,
-                    (nint)group->SubtitleFrame->Data,
-                    group->SubtitleFrame->Pitch
-                );
+                // TODO: Re-implement
+                // sub.InstallPixels(
+                //     imageInfo,
+                //     (nint)group->SubtitleFrame->Data,
+                //     group->SubtitleFrame->Pitch
+                // );
 
                 var canvas = new SKCanvas(bmp);
                 canvas.DrawBitmap(vid, 0, 0);

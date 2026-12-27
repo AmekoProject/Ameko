@@ -31,14 +31,11 @@ public struct VideoFrame
 [StructLayout(LayoutKind.Sequential)]
 public struct SubtitleFrame
 {
-    public int FrameNumber;
+    public uint Hash;
     public long Timestamp;
     public int Width;
     public int Height;
-    public int Pitch;
-    public int Flipped;
-    public unsafe byte* Data;
-    public int Valid;
+    public TextureAtlas Atlas;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -77,6 +74,29 @@ public struct Bitmap
     public nuint Capacity;
     public unsafe byte* Data;
     public int Refcount;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct TextureAtlas
+{
+    public int Width;
+    public int Height;
+    public int Pitch;
+    public unsafe byte* Data;
+    public unsafe TextureAtlasRegion* Regions;
+    public int RegionCount;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct TextureAtlasRegion
+{
+    public int DstX;
+    public int DstY;
+    public int AtlasX;
+    public int AtlasY;
+    public int Width;
+    public int Height;
+    public uint Color;
 }
 
 [StructLayout(LayoutKind.Sequential)]
