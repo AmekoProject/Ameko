@@ -303,13 +303,8 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 	SubtitleFrame* sub_frame = mem::new(
 		SubtitleFrame,
 		(SubtitleFrame){
-			.hash = 0,
-			.timestamp = 0,
 			.width = width,
 			.height = height,
-			.pitch = pitch,
-			.is_flipped = false,
-			.data = sub_pixel_buffer.ptr,
 			.is_valid = false,
 		}
 	);
@@ -333,8 +328,8 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 fn void free_video_frame(FrameGroup* group)
 {
 	if (group == null) return;
+	group.subtitle_frame.atlas.destroy();
 	mem::free(group.video_frame.data);
-	mem::free(group.subtitle_frame.data);
 	mem::free(group.video_frame);
 	mem::free(group.subtitle_frame);
 	mem::free(group);

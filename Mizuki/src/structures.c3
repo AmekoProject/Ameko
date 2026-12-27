@@ -50,9 +50,7 @@ struct SubtitleFrame
 	long timestamp;
 	int width;
 	int height;
-	int pitch;
-	bool is_flipped;
-	char* data;
+	Atlas atlas;
 	bool is_valid;
 }
 
@@ -82,6 +80,33 @@ struct Bitmap
 	sz capacity;
 	char* data;
 	int ref_count;
+}
+
+struct Atlas
+{
+	int width;
+	int height;
+	int pitch;
+	char* data;
+	AtlasRegion* regions;
+	int region_count;
+	sz region_capacity;
+
+	// Shelf-packing state
+    int pack_x;
+    int pack_y;
+    int pack_row_height;
+}
+
+struct AtlasRegion
+{
+	int dst_x;
+	int dst_y;
+	int atlas_x;
+	int atlas_y;
+	int width;
+	int height;
+	uint color;
 }
 
 <* Information about a syllable *>
