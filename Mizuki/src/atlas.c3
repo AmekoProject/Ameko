@@ -10,6 +10,9 @@ fn bool Atlas.pack(Atlas* this, int width, int height, int* out_x, int* out_y)
 	int w = width + 2;
 	int h = height + 2;
 
+	// Reject images that can't fit in an empty row
+	if (w > this.width || h > this.height) return false;
+
 	// Start a new row if needed
 	if (this.pack_x + w > this.width)
 	{
@@ -114,6 +117,25 @@ fn void Atlas.reset(Atlas* this)
 	this.pack_y = 0;
 	this.pack_row_height = 0;
 	this.region_count = 0;
+}
+
+fn bool Atlas.init(Atlas* this, int width, int height)
+{
+    this.width = width;
+    this.height = height;
+    this.pitch = width;
+
+    sz buffer_size = (sz)width * (sz)height;
+
+    this.data = mem::alloc_array(char, buffer_size);
+    if (!this.data) return false;
+
+    this.regions = null;
+    this.region_count = 0;
+    this.region_capacity = 0;
+
+    this.reset();
+    return true;
 }
 
 fn void Atlas.destroy(Atlas* this)
