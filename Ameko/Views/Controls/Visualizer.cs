@@ -88,7 +88,7 @@ public class Visualizer : OpenGlControlBase
         _vao.VertexAttributePointer(vertexLocation, 3, VertexAttribPointerType.Float, 5, 0); // Position
         _vao.VertexAttributePointer(texCoordLocation, 2, VertexAttribPointerType.Float, 5, 3); // Texture coords
 
-        _texture = new Texture(_gl);
+        _texture = new Texture(_gl, true);
     }
 
     protected override void OnOpenGlDeinit(GlInterface gl)

@@ -39,16 +39,19 @@ public class Texture : IDisposable
     /// <param name="data">Pixels</param>
     public unsafe void SetTexture(uint width, uint height, byte* data)
     {
+        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
+        _gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
+
         if (_width != width || _height != height)
         {
             _gl.TexImage2D(
                 GLEnum.Texture2D,
                 0,
-                InternalFormat.R8,
+                InternalFormat.Rgba,
                 width,
                 height,
                 0,
-                PixelFormat.Red,
+                PixelFormat.Rgba,
                 PixelType.UnsignedByte,
                 null
             );
@@ -64,7 +67,7 @@ public class Texture : IDisposable
             0,
             width,
             height,
-            PixelFormat.Red,
+            PixelFormat.Rgba,
             PixelType.UnsignedByte,
             data
         );
@@ -78,6 +81,9 @@ public class Texture : IDisposable
     /// <param name="data">Pixels</param>
     public unsafe void SetTexture(uint width, uint height, Span<byte> data)
     {
+        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
+        _gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
+
         fixed (byte* ptr = data)
         {
             if (_width != width || _height != height)
@@ -85,11 +91,11 @@ public class Texture : IDisposable
                 _gl.TexImage2D(
                     GLEnum.Texture2D,
                     0,
-                    InternalFormat.R8,
+                    InternalFormat.Rgba,
                     width,
                     height,
                     0,
-                    PixelFormat.Red,
+                    PixelFormat.Rgba,
                     PixelType.UnsignedByte,
                     null
                 );
@@ -105,7 +111,7 @@ public class Texture : IDisposable
                 0,
                 width,
                 height,
-                PixelFormat.Red,
+                PixelFormat.Rgba,
                 PixelType.UnsignedByte,
                 ptr
             );
