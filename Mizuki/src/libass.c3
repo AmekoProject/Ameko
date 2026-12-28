@@ -113,18 +113,8 @@ fn void fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
 	libass::set_frame_size(ctx.renderer, out.width, out.height);
 	libass::set_storage_size(ctx.renderer, out.width, out.height);
 
-	Image* img = libass::render_frame(ctx.renderer, ctx.track, timestamp, 0);
-
-	while (img)
-    {
-        if (!out.atlas.add_region(img)) // Atlas capacity exceeded or allocation failed.
-        {
-            out.is_valid = false;
-            return;
-        }
-
-        img = img.next;
-    }
+	Image* images = libass::render_frame(ctx.renderer, ctx.track, timestamp, 0);
+	out.atlas.pack_images(images);
 }
 
 <*

@@ -309,12 +309,7 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 		}
 	);
 
-	if (!sub_frame.atlas.init(2048, 2048))
-	{
-		log::error("Failed to initialize texture atlas!");
-		sub_frame.atlas.width = 0;
-		sub_frame.atlas.height = 0;
-	}
+	sub_frame.atlas.init(4096, 4096); // TODO: Query OpenGL for the actual max size
 
 	FrameGroup* group = mem::new(
 		FrameGroup,

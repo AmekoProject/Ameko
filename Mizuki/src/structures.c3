@@ -90,9 +90,14 @@ struct Atlas
 	char* data;
 	AtlasRegion* regions;
 	int region_count;
+	int used_width;
+	int used_height;
 	sz region_capacity;
 
-	// Shelf-packing state
+	// "Private" fields
+	int max_width;
+	int max_height;
+
     int pack_x;
     int pack_y;
     int pack_row_height;

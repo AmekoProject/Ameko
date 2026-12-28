@@ -4,9 +4,74 @@ module mizuki;
 
 import c::libass;
 
+fn bool Atlas.pack_images(Atlas* this, Image* first)
+{
+	this.reset();
+
+	int required_width = 1;
+    int required_height = 1;
+    int image_count = 0;
+
+	// Determine minimum dimensions and region count
+    Image* img = first;
+	while (img)
+	{
+		if (img.width <= 0 && img.height <= 0) continue;
+
+		uint opacity = 255 - (img.color & 0xFF);
+		if (opacity == 0) continue;
+
+		int w = img.width + 2;
+		int h = img.height + 2;
+
+		if (w > this.max_width || h > this.max_height) return false;
+
+		if (w > required_width) required_width = w;
+		if (h > required_height) required_height = h;
+
+		image_count++;
+		
+		img = img.next;
+	}
+
+	if (image_count == 0) return true;
+	if (!this.reserve_regions(image_count)) return false;
+
+	// Determine new atlas size
+	int new_width = find_next_power_of_two(required_width, this.max_width);
+    int new_height = find_next_power_of_two(required_height, this.max_height);
+    if (new_width <= 0 || new_height <= 0) return false;
+
+	// Make sure we don't resize smaller than existing
+	if (this.width > new_width) new_width = this.width;
+    if (this.height > new_height) new_height = this.height;
+    if (!this.resize(new_width, new_height)) return false;
+
+	// Retry until every image fits or we reach the maximum size
+    while (true)
+    {
+        this.reset();
+        img = first;
+        bool packed = true;
+
+        while (img)
+        {
+            if (!this.add_region(img))
+            {
+                packed = false;
+                break;
+            }
+            img = img.next;
+        }
+
+        if (packed) return true;
+        if (!this.grow()) return false;
+    }
+}
+
 fn bool Atlas.pack(Atlas* this, int width, int height, int* out_x, int* out_y)
 {
-	// Reserve a 1-pixel gutter on all sides
+	// Reserve 1-pixel padding on all sides
 	int w = width + 2;
 	int h = height + 2;
 
@@ -28,8 +93,12 @@ fn bool Atlas.pack(Atlas* this, int width, int height, int* out_x, int* out_y)
 	*out_y = this.pack_y + 1;
 
 	this.pack_x += w;
+    int used_height = this.pack_y + h;
 
 	if (h > this.pack_row_height) this.pack_row_height = h;
+    if (this.pack_x > this.used_width) this.used_width = this.pack_x;
+    if (used_height > this.used_height) this.used_height = used_height;
+
 	return true;
 }
 
@@ -42,6 +111,33 @@ fn void Atlas.copy(Atlas* this, Image* img, int atlas_x, int atlas_y)
 
 		mem::copy(dst, src, img.width);
 	}
+}
+
+<*
+ Fill the padding surrounding the region with a copy of the bounding pixels
+ @param img : `ass_image to work with`
+ @param atlas_x : `x coordinate of the region`
+ @param atlas_y : `y coordinate of the region`
+*>
+fn void Atlas.fill_padding(Atlas* this, Image* img, int atlas_x, int atlas_y)
+{
+	// Replicate the left and right edges
+    for (int y = 0; y < img.height; y++)
+    {
+        char* row = &this.data[(atlas_y + y) * this.pitch + atlas_x];
+        row[-1] = row[0];
+        row[img.width] = row[img.width - 1];
+    }
+
+	// Replicate the top edge
+	char* top_src = &this.data[atlas_y * this.pitch + atlas_x - 1];
+    char* top_dst = &this.data[(atlas_y - 1) * this.pitch + atlas_x - 1];
+    mem::copy(top_dst, top_src, (sz)img.width + 2);
+
+	// Replicate the bottom edge
+	char* bottom_src = &this.data[(atlas_y + img.height - 1) * this.pitch + atlas_x - 1];
+    char* bottom_dst = &this.data[(atlas_y + img.height) * this.pitch + atlas_x - 1];
+    mem::copy(bottom_dst, bottom_src, (sz)img.width + 2);
 }
 
 fn bool Atlas.reserve_regions(Atlas* this, int required)
@@ -74,17 +170,21 @@ fn bool Atlas.reserve_regions(Atlas* this, int required)
 
 fn bool Atlas.add_region(Atlas* this, Image* img)
 {
+	if (img.width <= 0 || img.height <= 0) return true;
+
 	uint opacity = 255 - (img.color & 0xFF);
     if (opacity == 0) return true;
+
+	if (!this.reserve_regions(this.region_count + 1)) return false;
 
 	int atlas_x;
 	int atlas_y;
 
 	if (!this.pack(img.width, img.height, &atlas_x, &atlas_y)) return false;
-	if (!this.reserve_regions(this.region_count + 1)) return false;
 
 	this.clear_region(atlas_x, atlas_y, img.width, img.height);
 	this.copy(img, atlas_x, atlas_y);
+	this.fill_padding(img, atlas_x, atlas_y);
 
 	AtlasRegion region = {
 		.dst_x = img.x,
@@ -111,41 +211,113 @@ fn void Atlas.clear_region(Atlas* this, int x, int y, int width, int height)
 	}
 }
 
+<*
+ Grow the atlas by doubling the shortest dimension
+*>
+fn bool Atlas.grow(Atlas* this)
+{
+	int new_width = this.width;
+    int new_height = this.height;
+
+	if (this.width <= this.height && this.width < this.max_width)
+    {
+        new_width *= 2;
+    }
+    else if (this.height < this.max_height)
+    {
+        new_height *= 2;
+    }
+    else if (this.width < this.max_width)
+    {
+        new_width *= 2;
+    }
+    else // Maximum size reached
+    {
+        return false;
+    }
+
+    return this.resize(new_width, new_height);
+
+}
+
+fn bool Atlas.resize(Atlas* this, int width, int height)
+{
+	if (width <= 0 || height <= 0) return false;
+	if (width > this.max_width || height > this.max_height) return false;
+
+	// No change
+	if (width == this.width && height == this.height && this.data) return true;
+
+	sz buffer_size = (sz)width * (sz)height;
+    char* new_data = mem::alloc_array(char, buffer_size);
+    if (!new_data) return false;
+
+    if (this.data) mem::free(this.data);
+	this.data = new_data;
+
+    this.width = width;
+    this.height = height;
+    this.pitch = width;
+
+    return true;
+}
+
 fn void Atlas.reset(Atlas* this)
 {
 	this.pack_x = 0;
 	this.pack_y = 0;
 	this.pack_row_height = 0;
 	this.region_count = 0;
+	this.used_width = 0;
+    this.used_height = 0;
 }
 
-fn bool Atlas.init(Atlas* this, int width, int height)
+fn void Atlas.init(Atlas* this, int max_width, int max_height)
 {
-    this.width = width;
-    this.height = height;
-    this.pitch = width;
+    this.width = 0;
+    this.height = 0;
+    this.pitch = 0;
 
-    sz buffer_size = (sz)width * (sz)height;
+	this.max_width = max_width;
+	this.max_height = max_height;
 
-    this.data = mem::alloc_array(char, buffer_size);
-    if (!this.data) return false;
-
+	this.data = null;
     this.regions = null;
+
     this.region_count = 0;
     this.region_capacity = 0;
 
     this.reset();
-    return true;
 }
 
 fn void Atlas.destroy(Atlas* this)
 {
 	this.reset();
 
-	mem::free(this.data);
-    mem::free(this.regions);
+	if (this.data) mem::free(this.data);
+    if (this.regions) mem::free(this.regions);
 
     this.data = null;
     this.regions = null;
 	this.region_capacity = 0;
+	this.width = 0;
+    this.height = 0;
+    this.pitch = 0;
+}
+
+<*
+ Find the next power of two larger than the request to resize the atlas to
+ @param value : `requested value`
+ @param maximum : `maximum allowed value`
+*>
+fn int find_next_power_of_two(int value, int maximum) @local
+{
+	int result = 1;
+    while (result < value)
+    {
+        if (result > maximum / 2) return 0;
+        result *= 2;
+    }
+
+    return result;
 }
