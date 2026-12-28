@@ -140,8 +140,8 @@
           IsVisible="{Binding Workspace.MediaController.VisualizationStyle,
                                                      Converter={StaticResource EnumConverter},
                                                      ConverterParameter={x:Static holo:AudioVisualizationStyle.Waveform}}"
+          Command="{Binding SwitchToSpectrumCommand}"
           Classes="Small"
-          IsEnabled="False"
         />
         <Button
           Content="{icons:MaterialIconExt Kind=Waveform}"
@@ -149,8 +149,8 @@
           IsVisible="{Binding Workspace.MediaController.VisualizationStyle,
                                                      Converter={StaticResource EnumConverter},
                                                      ConverterParameter={x:Static holo:AudioVisualizationStyle.Spectrum}}"
+          Command="{Binding SwitchToWaveformCommand}"
           Classes="Small"
-          IsEnabled="False"
         />
       </StackPanel>
     </Grid>

@@ -199,6 +199,8 @@ public partial class TabItemViewModel : ViewModelBase
 
     public ICommand EnableKaraokeViewCommand { get; }
     public ICommand DisableKaraokeViewCommand { get; }
+    public ICommand SwitchToWaveformCommand { get; }
+    public ICommand SwitchToSpectrumCommand { get; }
 
     // References
     [Command("ameko.reference.shift.forward", KeybindContext.Editor)]
@@ -422,6 +424,8 @@ public partial class TabItemViewModel : ViewModelBase
         AddLeadOutCommand = CreateAddLeadOutCommand();
         EnableKaraokeViewCommand = CreateEnableKaraokeViewCommand();
         DisableKaraokeViewCommand = CreateDisableKaraokeViewCommand();
+        SwitchToWaveformCommand = CreateSwitchToWaveformCommand();
+        SwitchToSpectrumCommand = CreateSwitchToSpectrumCommand();
 
         // Frame Saving & Copying
         SaveFrameCommand = CreateSaveFrameCommand(SaveFrameMode.Full);

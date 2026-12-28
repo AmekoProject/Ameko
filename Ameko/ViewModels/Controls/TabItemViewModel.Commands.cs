@@ -1099,6 +1099,32 @@ public partial class TabItemViewModel
     }
 
     /// <summary>
+    /// Switch to waveform visualization
+    /// </summary>
+    private ReactiveCommand<RxVoid, RxVoid> CreateSwitchToWaveformCommand()
+    {
+        return ReactiveCommand.Create(() =>
+        {
+            if (!Workspace.MediaController.IsAudioLoaded)
+                return;
+            Workspace.MediaController.VisualizationStyle = AudioVisualizationStyle.Waveform;
+        });
+    }
+
+    /// <summary>
+    /// Switch to spectrum visualization
+    /// </summary>
+    private ReactiveCommand<RxVoid, RxVoid> CreateSwitchToSpectrumCommand()
+    {
+        return ReactiveCommand.Create(() =>
+        {
+            if (!Workspace.MediaController.IsAudioLoaded)
+                return;
+            Workspace.MediaController.VisualizationStyle = AudioVisualizationStyle.Spectrum;
+        });
+    }
+
+    /// <summary>
     /// Shift reference file forwards
     /// </summary>
     private ReactiveCommand<RxVoid, RxVoid> CreateShiftReferenceForwardCommand()
