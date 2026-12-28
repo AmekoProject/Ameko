@@ -434,5 +434,23 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("Config_Label_SnapEndLater_ToolTip", resourceCulture);
             }
         }
+        
+        public static string Config_Label_DefaultVisualizationStyle {
+            get {
+                return ResourceManager.GetString("Config_Label_DefaultVisualizationStyle", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_VizStyle_Waveform {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_VizStyle_Waveform", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_VizStyle_Spectrum {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_VizStyle_Spectrum", resourceCulture);
+            }
+        }
     }
 }

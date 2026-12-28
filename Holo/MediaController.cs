@@ -168,7 +168,7 @@ public class MediaController : BindableBase
             if (IsVideoLoaded)
                 RequestFrame(CurrentFrame);
         }
-    } = AudioVisualizationStyle.Waveform;
+    }
 
     /// <summary>
     /// Visualization type
@@ -1334,10 +1334,12 @@ public class MediaController : BindableBase
     /// <param name="provider">Source Provider to use</param>
     /// <param name="logger">Logger to use</param>
     /// <param name="persistence">Persistence</param>
+    /// <param name="configuration">Configuration</param>
     public MediaController(
         ISourceProvider provider,
         ILogger<MediaController> logger,
-        IPersistence persistence
+        IPersistence persistence,
+        IConfiguration configuration
     )
     {
         _provider = provider;
@@ -1351,6 +1353,7 @@ public class MediaController : BindableBase
 
         VisualizerScaleX = persistence.VisualizationScaleX;
         VisualizerScaleY = persistence.VisualizationScaleY;
+        VisualizationStyle = configuration.DefaultVisualizationStyle;
 
         _activeEvent = new Event(-1);
 

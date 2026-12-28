@@ -213,4 +213,13 @@
     <data name="Config_Label_SnapEndLater_ToolTip" xml:space="preserve">
         <value>Threshold to snap the end of an event to a later goal, in milliseconds</value>
     </data>
+    <data name="Config_Label_DefaultVisualizationStyle" xml:space="preserve">
+        <value>Default visualization style</value>
+    </data>
+    <data name="Config_RadioButton_VizStyle_Waveform" xml:space="preserve">
+        <value>Waveform</value>
+    </data>
+    <data name="Config_RadioButton_VizStyle_Spectrum" xml:space="preserve">
+        <value>Spectrum</value>
+    </data>
 </root>

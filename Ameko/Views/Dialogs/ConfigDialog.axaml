@@ -9,6 +9,7 @@
   xmlns:c="clr-namespace:Ameko.Views.Controls"
   xmlns:converters="clr-namespace:Ameko.Converters"
   xmlns:holo="clr-namespace:Holo.Models;assembly=Holo"
+  xmlns:holoMedia="clr-namespace:Holo.Media;assembly=Holo"
   xmlns:i18n="clr-namespace:Ameko.I18N"
   xmlns:vm="clr-namespace:Ameko.ViewModels.Dialogs"
   x:Class="Ameko.Views.Dialogs.ConfigDialog"
@@ -409,7 +410,7 @@
     <TabItem Header="{x:Static i18n:Config.Config_Header_Appearance}">
       <Grid
         ColumnDefinitions="Auto, Auto"
-        RowDefinitions="Auto, Auto, Auto, Auto, Auto"
+        RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
         RowSpacing="2"
         Margin="2"
@@ -497,6 +498,30 @@
           HorizontalAlignment="Left"
           Value="{Binding Config.GridPadding}"
         />
+        <Label
+          Grid.Column="0"
+          Grid.Row="5"
+          VerticalAlignment="Center"
+          Content="{x:Static i18n:Config.Config_Label_DefaultVisualizationStyle}"
+        />
+        <StackPanel Grid.Column="1" Grid.Row="5">
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="DefaultVizStyle"
+            Content="{x:Static i18n:Config.Config_RadioButton_VizStyle_Waveform}"
+            IsChecked="{Binding Config.DefaultVisualizationStyle,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:AudioVisualizationStyle.Waveform}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="DefaultVizStyle"
+            Content="{x:Static i18n:Config.Config_RadioButton_VizStyle_Spectrum}"
+            IsChecked="{Binding Config.DefaultVisualizationStyle,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:AudioVisualizationStyle.Spectrum}}"
+          />
+        </StackPanel>
       </Grid>
     </TabItem>
   </TabControl>
