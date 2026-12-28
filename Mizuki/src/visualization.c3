@@ -252,14 +252,14 @@ fn void draw_time_scale(Bitmap* bmp, State view) @local
 		int x        = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line_v(bmp, x, view.gutter_half, view.gutter_height, Color.SECONDS);
-		draw_line_v(bmp, x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
+		bmp.draw_line_v(x, view.gutter_half, view.gutter_height, Color.SECONDS);
+		bmp.draw_line_v(x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
 
 		if (can_draw_labels)
 		{
 			String label = format_seconds(&label_buffer, (long)t);
 			int lx = center_label(x, label);
-			draw_text(bmp, lx, 0, label, Color.SECONDS);
+			bmp.draw_text(lx, 0, label, Color.SECONDS);
 		}
 	}
 
@@ -273,14 +273,14 @@ fn void draw_time_scale(Bitmap* bmp, State view) @local
 		int x        = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line_v(bmp, x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
-		draw_line_v(bmp, x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
+		bmp.draw_line_v(x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
+		bmp.draw_line_v(x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
 
 		if (can_draw_qlabels)
 		{
 			String label = format_qtr_seconds(&label_buffer, (long)t);
 			int lx = center_label(x, label);
-			draw_text(bmp, lx, 0, label, Color.QTR_SECONDS);
+			bmp.draw_text(lx, 0, label, Color.QTR_SECONDS);
 		}
 	}
 }
@@ -301,7 +301,7 @@ fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes) @local
 		int x      = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line_v(bmp, x, 0, view.bmp_height, Color.KEYFRAME);
+		bmp.draw_line_v(x, 0, view.bmp_height, Color.KEYFRAME);
 	}
 }
 
@@ -351,28 +351,28 @@ fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_
 	// Draw the starting post
 	if (start_x >= 0)
 	{
-		draw_line_v(bmp, start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
+		bmp.draw_line_v(start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
 	}
 	// If we can, make the post thicker
 	if (++start_x >= 0 && start_x < view.bmp_width && start_x < end_x)
 	{
-		draw_line_v(bmp, start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
+		bmp.draw_line_v(start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
 	}
 
 	// Draw the ending post
 	if (end_x < view.bmp_width)
 	{
-		draw_line_v(bmp, end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
+		bmp.draw_line_v(end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
 	}
 	// If we can, make the post thicker
 	if (--end_x >= 0 && end_x > start_x)
 	{
-		draw_line_v(bmp, end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
+		bmp.draw_line_v(end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
 	}
 
 	// Draw the border
-	draw_line_h(bmp, view.gutter_half, start_x, end_x, bord_color);
-	draw_line_h(bmp, view.bmp_height - view.gutter_half, start_x, end_x, bord_color);
+	bmp.draw_line_h(view.gutter_half, start_x, end_x, bord_color);
+	bmp.draw_line_h(view.bmp_height - view.gutter_half, start_x, end_x, bord_color);
 }
 
 <*
@@ -395,7 +395,7 @@ fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesV
 		long delta = rolling_start_time - view.start_ms;
 		int x      = (int)(delta / view.ms_per_pixel);
 
-		draw_dashed_v(bmp, x, view.gutter_half, view.bmp_height - view.gutter_half, 6, 4, Color.KEYFRAME);
+		bmp.draw_dashed_v(x, view.gutter_half, view.bmp_height - view.gutter_half, 6, 4, Color.KEYFRAME);
 		
 		rolling_start_time += params.syllables[i].duration_ms;
 	}
@@ -427,7 +427,7 @@ fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewPa
 		int x = (int)(((params.event_start_ms + ((double)(params.event_end_ms - params.event_start_ms) / 2.0)) - view.start_ms) / view.ms_per_pixel);
 		int lx = center_label(math::clamp(x, 0, view.bmp_width), text);
 
-		draw_clipped_text(bmp, lx, view.gutter_height + 2, event_start_x, event_end_x, text, Color.SYL_TEXT);
+		bmp.draw_clipped_text(lx, view.gutter_height + 2, event_start_x, event_end_x, text, Color.SYL_TEXT);
 		return;
 	}
 
@@ -454,7 +454,7 @@ fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewPa
 		int x = (int)(((syl_start_time + ((double)(syl_end_time - syl_start_time) / 2.0)) - view.start_ms) / view.ms_per_pixel);
 		int lx = center_label(math::max(0, x), text);
 
-		draw_clipped_text(bmp, lx, view.gutter_height + 2, syl_start_x, syl_end_x, text, Color.SYL_TEXT);
+		bmp.draw_clipped_text(lx, view.gutter_height + 2, syl_start_x, syl_end_x, text, Color.SYL_TEXT);
 	}
 }
 
@@ -473,7 +473,7 @@ fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type) @local
 	int x      = (int)(delta / view.ms_per_pixel);
 
 	Color color = type == Playhead.VIDEO ? Color.VIDEO_PLAYHEAD : Color.AUDIO_PLAYHEAD;
-	draw_line_v(bmp, x, 0, view.bmp_height, color);
+	bmp.draw_line_v(x, 0, view.bmp_height, color);
 }
 
 <*
@@ -575,174 +575,7 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 		int min_y    = center_y - (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
 		int max_y    = center_y - (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
 
-		draw_line_v(bmp, x, min_y, max_y, Color.WAVEFORM);
-	}
-}
-
-<*
- Draw a 1-pixel wide vertical line
- @param bmp : `bitmap to draw on`
- @param x : `x-coordinate to draw the line at`
- @param y1 : `y-coordinate to start the line at`
- @param y2 : `y-coordinate to end the line at (inclusive)`
- @param color : `color to make the line`
-*>
-fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color) @local
-{
-	if (x < 0 || x >= bmp.width) return;
-	if (y1 > y2) @swap(y1, y2);
-	if (y1 >= bmp.height) return;
-	if (y1 < 0) y1 = 0;
-	if (y2 >= bmp.height) y2 = bmp.height - 1;
-
-	for (int y = y1; y <= y2; y++)
-	{
-		char* row_ptr = bmp.data + (y * bmp.pitch);
-		uint* px      = (uint*)(row_ptr + x * COLOR_SIZE);
-		*px = (uint)color;
-	}
-}
-
-<*
- Draw a 1-pixel tall horizontal line
- @param bmp : `bitmap to draw on`
- @param y : `y-coordinate to draw the line at`
- @param x1 : `x-coordinate to start the line at`
- @param x2 : `x-coordinate to end the line at (inclusive)`
- @param color : `color to make the line`
-*>
-fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color) @local
-{
-	if (y < 0 || y >= bmp.height) return;
-	if (x1 > x2) @swap(x1, x2);
-	if (x1 >= bmp.width) return;
-	if (x1 < 0) x1 = 0;
-	if (x2 >= bmp.width) x2 = bmp.width - 1;
-
-	char* row_ptr = bmp.data + (y * bmp.pitch);
-	for (int x = x1; x <= x2; x++)
-	{
-		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
-		*px = (uint)color;
-	}
-}
-
-<*
- Draw a 1-pixel wide vertical dashed line
- @param bmp : `bitmap to draw on`
- @param x : `x-coordinate to draw the line at`
- @param y1 : `y-coordinate to start the line at`
- @param y2 : `y-coordinate to end the line at (inclusive)`
- @param dash_px : `length of the dash in pixels`
- @param gap_px : `length of the gap between dashes in pixels`
- @param color : `color to make the line`
-*>
-fn void draw_dashed_v(Bitmap* bmp, int x, int y1, int y2, int dash_px, int gap_px, Color color) @local
-{
-	if (y1 > y2) @swap(y1, y2);
-	for (int y_start = y1; y_start < y2; y_start += dash_px + gap_px)
-	{
-		int y_end = math::min(y_start + dash_px, y2);
-		draw_line_v(bmp, x, y_start, y_end, color);
-	}
-}
-
-<*
- Draw a 1-pixel tall horizontal dashed line
- @param bmp : `bitmap to draw on`
- @param y : `y-coordinate to draw the line at`
- @param x1 : `x-coordinate to start the line at`
- @param x2 : `x-coordinate to end the line at (inclusive)`
- @param dash_px : `length of the dash in pixels`
- @param gap_px : `length of the gap between dashes in pixels`
- @param color : `color to make the line`
-*>
-fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_px, Color color) @local
-{
-	if (x1 > x2) @swap(x1, x2);
-	for (int x_start = x1; x_start < x2; x_start += dash_px + gap_px)
-	{
-		int x_end = math::min(x_start + dash_px, x2);
-		draw_line_h(bmp, y, x_start, x_end, color);
-	}
-}
-
-<*
- Draw a string
- @param bmp : `bitmap to draw on`
- @param x : `x position to start at`
- @param y : `y position`
- @param text : `text to draw`
- @param color : `color to draw the text in`
-*>
-fn void draw_text(Bitmap* bmp, int x, int y, String text, Color color) @local
-{
-	int cx = x;
-	StringIterator it = text.iterator();
-	while (try codepoint = it.next())
-	{
-		if (cx > bmp.width) break;
-		Glyph glyph = font::lookup(codepoint);
-		draw_glyph(bmp, cx, y, glyph, color);
-		cx += glyph.width + 1;
-	}
-}
-
-<*
- Draw a string clipped between minimim and maximum x values
- @param bmp : `bitmap to draw on`
- @param x : `x position to start at`
- @param y : `y position`
- @param min_x : `left bound`
- @param max_x : `right bound`
- @param text : `text to draw`
- @param color : `color to draw the text in`
-*>
-fn void draw_clipped_text(Bitmap* bmp, int x, int y, int min_x, int max_x, String text, Color color) @local
-{
-	int cx = x;
-	StringIterator it = text.iterator();
-	while (try codepoint = it.next())
-	{
-		Glyph glyph = font::lookup(codepoint);
-		if (cx + glyph.width >= max_x) return;
-
-		if (cx >= min_x) draw_glyph(bmp, cx, y, glyph, color);
-		cx += glyph.width + 1;
-	}
-}
-
-<*
- Draw a glyph
- @param bmp : `bitmap to draw on`
- @param x : `x position`
- @param y : `y position`
- @param glyph : `glyph to draw`
- @param color : `color to draw the glyph in`
- @require tekuplus::GLYPH_HEIGHT <= 16 : `font must be 16 or fewer pixels tall`
-*>
-fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color) @local
-{
-	foreach (int col, ushort bits : glyph.columns[:glyph.width])
-	{
-		int px = x + col;
-		if (px < 0) continue;
-		if (px >= bmp.width) break;
-
-		for (int row = 0; row < (int)tekuplus::GLYPH_HEIGHT; row++)
-		{
-			int py = y + row;
-			if (py < 0) continue;
-			if (py >= bmp.height) break;
-
-			// Column-major: bit 0 = top pixel of the column
-			ushort mask = 1 << row;
-			if ((bits & mask) != 0)
-			{
-				char* row_ptr = bmp.data + (py * bmp.pitch);
-				*(uint*)(row_ptr + px * COLOR_SIZE) = (uint)color;
-			}
-		}
+		bmp.draw_line_v(x, min_y, max_y, Color.WAVEFORM);
 	}
 }
 
