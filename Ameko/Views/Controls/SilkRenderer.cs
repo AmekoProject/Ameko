@@ -169,6 +169,8 @@ public class SilkRenderer : OpenGlControlBase
         _gl.Clear(ClearBufferMask.ColorBufferBit);
 
         var frame = MediaController.GetCurrentFrame();
+        if (frame == null)
+            return;
 
         try
         {

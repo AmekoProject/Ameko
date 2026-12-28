@@ -961,9 +961,6 @@ public class MediaController : BindableBase
             }
         }
 
-        if (_lastFrame is null)
-            throw new InvalidOperationException("Frame is unavailable");
-
         return _lastFrame;
     }
 
@@ -993,9 +990,6 @@ public class MediaController : BindableBase
                 Interlocked.Increment(ref _lastVizFrame->Refcount);
             }
         }
-
-        if (_lastVizFrame is null)
-            throw new InvalidOperationException("Visualization frame is unavailable");
 
         return _lastVizFrame;
     }
