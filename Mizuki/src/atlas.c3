@@ -2,6 +2,8 @@
 
 module mizuki;
 
+import std::io;
+import std::math;
 import c::libass;
 
 fn bool Atlas.pack_images(Atlas* this, Image* first)
@@ -14,9 +16,9 @@ fn bool Atlas.pack_images(Atlas* this, Image* first)
 
 	// Determine minimum dimensions and region count
     Image* img = first;
-	while (img)
+	for (; img; img = img.next)
 	{
-		if (img.width <= 0 && img.height <= 0) continue;
+		if (img.width <= 0 || img.height <= 0) continue;
 
 		uint opacity = 255 - (img.color & 0xFF);
 		if (opacity == 0) continue;
@@ -30,16 +32,14 @@ fn bool Atlas.pack_images(Atlas* this, Image* first)
 		if (h > required_height) required_height = h;
 
 		image_count++;
-		
-		img = img.next;
 	}
 
 	if (image_count == 0) return true;
 	if (!this.reserve_regions(image_count)) return false;
 
 	// Determine new atlas size
-	int new_width = find_next_power_of_two(required_width, this.max_width);
-    int new_height = find_next_power_of_two(required_height, this.max_height);
+	int new_width = find_next_power_of_two(math::max(required_width, 256), this.max_width);
+    int new_height = find_next_power_of_two(math::max(required_height, 256), this.max_height);
     if (new_width <= 0 || new_height <= 0) return false;
 
 	// Make sure we don't resize smaller than existing
@@ -65,7 +65,15 @@ fn bool Atlas.pack_images(Atlas* this, Image* first)
         }
 
         if (packed) return true;
-        if (!this.grow()) return false;
+        if (!this.grow())
+		{
+			io::printfn(
+				"Unable to pack subtitle images. Atlas limit: %dx%d",
+				this.max_width,
+				this.max_height
+			);
+			return false;
+		}
     }
 }
 
@@ -212,32 +220,28 @@ fn void Atlas.clear_region(Atlas* this, int x, int y, int width, int height)
 }
 
 <*
- Grow the atlas by doubling the shortest dimension
+ Make the atlas beeg
 *>
 fn bool Atlas.grow(Atlas* this)
 {
-	int new_width = this.width;
-    int new_height = this.height;
-
-	if (this.width <= this.height && this.width < this.max_width)
+	if (this.height < this.max_height)
     {
-        new_width *= 2;
-    }
-    else if (this.height < this.max_height)
-    {
-        new_height *= 2;
-    }
-    else if (this.width < this.max_width)
-    {
-        new_width *= 2;
-    }
-    else // Maximum size reached
-    {
-        return false;
+        return this.resize(
+            this.width,
+            this.height * 2
+        );
     }
 
-    return this.resize(new_width, new_height);
+	if (this.width < this.max_width)
+    {
+        return this.resize(
+            this.width * 2,
+            this.height
+        );
+    }
 
+	io::printfn("Maximum atlas size reached!");
+    return false;
 }
 
 fn bool Atlas.resize(Atlas* this, int width, int height)
