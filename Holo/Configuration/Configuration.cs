@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AssCS;
 using Holo.IO;
+using Holo.Media;
 using Holo.Models;
 using Microsoft.Extensions.Logging;
 
@@ -59,6 +60,7 @@ public class Configuration : BindableBase, IConfiguration
     private decimal _gridFontSize;
     private decimal _referenceFontSize;
     private PropagateFields _propagateFields;
+    private AudioVisualizationStyle _defaultVisualizationStyle;
     private readonly RangeObservableCollection<string> _repositoryUrls;
     private readonly Dictionary<string, string> _scriptMenuOverrides;
 
@@ -217,6 +219,13 @@ public class Configuration : BindableBase, IConfiguration
     }
 
     /// <inheritdoc />
+    public AudioVisualizationStyle DefaultVisualizationStyle
+    {
+        get => _defaultVisualizationStyle;
+        set => SetProperty(ref _defaultVisualizationStyle, value);
+    }
+
+    /// <inheritdoc />
     public ReadOnlyObservableCollection<string> RepositoryUrls { get; }
 
     /// <inheritdoc />
@@ -299,6 +308,7 @@ public class Configuration : BindableBase, IConfiguration
                 GridFontSize = GridFontSize,
                 ReferenceFontSize = ReferenceFontSize,
                 PropagateFields = PropagateFields,
+                DefaultVisualizationStyle = DefaultVisualizationStyle,
                 RepositoryUrls = [.. RepositoryUrls],
                 ScriptMenuOverrides = new Dictionary<string, string>(ScriptMenuOverrides),
                 Timing = Timing,
@@ -410,6 +420,7 @@ public class Configuration : BindableBase, IConfiguration
         _gridFontSize = model.GridFontSize;
         _referenceFontSize = model.ReferenceFontSize;
         _propagateFields = model.PropagateFields;
+        _defaultVisualizationStyle = model.DefaultVisualizationStyle;
         _repositoryUrls = new RangeObservableCollection<string>(model.RepositoryUrls);
         _scriptMenuOverrides = new Dictionary<string, string>(model.ScriptMenuOverrides);
         Timing = model.Timing;
