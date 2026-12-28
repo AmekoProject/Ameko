@@ -182,7 +182,6 @@ public class SilkRenderer : OpenGlControlBase
 
             _textureV.Bind(TextureUnit.Texture0);
             _textureV.SetTexture(videoWidth, videoHeight, frame->VideoFrame->Data);
-            OpenGlException.ThrowIfError(_gl);
 
             if (atlas->RegionCount > 0)
             {
@@ -195,12 +194,10 @@ public class SilkRenderer : OpenGlControlBase
                     (uint)atlas->Pitch,
                     atlas->Data
                 );
-                OpenGlException.ThrowIfError(_gl);
 
                 BuildSubtitleVertices(subtitleFrame, atlas);
                 var floatCount = atlas->RegionCount * 30;
                 _vboS.SetData(_subtitleVertices.AsSpan(0, floatCount));
-                OpenGlException.ThrowIfError(_gl);
             }
 
             // Ensure the texture uploads are complete before proceeding if there will be no subsequent render request
@@ -222,7 +219,6 @@ public class SilkRenderer : OpenGlControlBase
                 DrawElementsType.UnsignedInt,
                 null
             );
-            OpenGlException.ThrowIfError(_gl);
 
             // Render pass 2 - subtitles
             if (atlas->RegionCount <= 0)
@@ -254,7 +250,6 @@ public class SilkRenderer : OpenGlControlBase
 
                 _shader.SetUniform("uColor", new Vector4(r, g, b, a));
                 _gl.DrawArrays(PrimitiveType.Triangles, i * 6, 6);
-                OpenGlException.ThrowIfError(_gl);
             }
 
             _gl.Disable(EnableCap.Blend);
