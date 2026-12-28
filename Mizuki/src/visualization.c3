@@ -624,7 +624,7 @@ fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 	{
 		double t   = (double)i / PALETTE_SIZE;
 		uint alpha = (uint)(math::min(t * ALPHA_GAIN, 1.0) * 255.0 + 0.5);
-		palette[i] = premultiply(icy_blue(t), alpha);
+		palette[i] = premultiply(icy_pink(t), alpha);
 	}
 
 	float* scratch = mem::alloc_array(float, (sz)(2 * fft_size + bins));
@@ -778,16 +778,23 @@ fn String format_qtr_seconds(char[] buffer, long total_ms) @local
 }
 
 <*
- Implementation of Aegisub's "Icy Blue" color scheme
+ Icy Pink color scheme: violet through magenta to a pale pink.
+ Modeled on Aegisub's "Icy Blue", using the same 0-255 HSL scale
  @param t : `intensity from 0 to 1`
  @return `ARGB color`
 *>
-fn uint icy_blue(double t) @local
+fn uint icy_pink(double t) @local
 {
-	// Aegisub expresses HSL on a 0-255 scale and truncates to integers
-	double h = (int)(191.0 - 128.0 * t) / 255.0;
-	double s = (int)(127.0 + 128.0 * t) / 255.0;
-	double l = (int)(255.0 * t) / 255.0;
+	const double HUE_START        = 191.0; // violet, same as Icy Blue
+	const double HUE_END          = 234.0; // pink
+	const double SATURATION_START = 127.0;
+	const double SATURATION_END   = 255.0;
+	const double LIGHTNESS_PEAK   = 235.0; // 255 is pure white
+	const double LIGHTNESS_GAMMA  = 0.8;   // below 1 lifts the midtones for dark backgrounds
+
+	double h = (HUE_START + (HUE_END - HUE_START) * t) / 255.0;
+	double s = (SATURATION_START + (SATURATION_END - SATURATION_START) * t) / 255.0;
+	double l = LIGHTNESS_PEAK * math::pow(t, LIGHTNESS_GAMMA) / 255.0;
 
 	double q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
 	double p = 2.0 * l - q;
