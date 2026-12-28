@@ -1122,7 +1122,10 @@ public class IoService(
         SaveFrameMode mode
     )
     {
-        var videoInfo = workspace.MediaController.VideoInfo!;
+        var videoInfo = workspace.MediaController.VideoInfo;
+        if (videoInfo == null)
+            return null;
+
         var imageInfo = new SKImageInfo
         {
             Width = videoInfo.Width,
@@ -1130,50 +1133,86 @@ public class IoService(
             ColorType = SKColorType.Bgra8888,
             AlphaType = SKAlphaType.Premul,
         };
-        var bmp = new SKBitmap(imageInfo);
 
-        switch (mode)
+        using var bmp = new SKBitmap(imageInfo);
+        using var canvas = new SKCanvas(bmp);
+
+        canvas.Clear(SKColors.Transparent);
+
+        // Draw video
+        if (mode is SaveFrameMode.VideoOnly or SaveFrameMode.Full)
         {
-            case SaveFrameMode.VideoOnly:
-                bmp.InstallPixels(
-                    imageInfo,
-                    (nint)group->VideoFrame->Data,
-                    group->VideoFrame->Pitch
-                );
-                break;
-            case SaveFrameMode.SubtitlesOnly:
-                // TODO: Re-implement
-                // bmp.InstallPixels(
-                //     imageInfo,
-                //     (nint)group->SubtitleFrame->Data,
-                //     group->SubtitleFrame->Pitch
-                // );
-                break;
-            case SaveFrameMode.Full:
-            {
-                using var vid = new SKBitmap(imageInfo);
-                using var sub = new SKBitmap(imageInfo);
-                vid.InstallPixels(
-                    imageInfo,
-                    (nint)group->VideoFrame->Data,
-                    group->VideoFrame->Pitch
-                );
-                // TODO: Re-implement
-                // sub.InstallPixels(
-                //     imageInfo,
-                //     (nint)group->SubtitleFrame->Data,
-                //     group->SubtitleFrame->Pitch
-                // );
-
-                var canvas = new SKCanvas(bmp);
-                canvas.DrawBitmap(vid, 0, 0);
-                canvas.DrawBitmap(sub, 0, 0);
-                canvas.Flush();
-                break;
-            }
+            using var vid = new SKBitmap();
+            vid.InstallPixels(imageInfo, (nint)group->VideoFrame->Data, group->VideoFrame->Pitch);
+            canvas.DrawBitmap(vid, 0, 0);
         }
 
-        return SKImage.FromBitmap(bmp).Encode(SKEncodedImageFormat.Png, 100);
+        // Draw subtitles
+        if (mode is SaveFrameMode.SubtitlesOnly or SaveFrameMode.Full)
+        {
+            var atlas = &group->SubtitleFrame->Atlas;
+            if (atlas->RegionCount > 0)
+            {
+                var atlasInfo = new SKImageInfo
+                {
+                    Width = atlas->Width,
+                    Height = atlas->Height,
+                    ColorType = SKColorType.Alpha8,
+                    AlphaType = SKAlphaType.Unpremul,
+                };
+
+                using var atlasBitmap = new SKBitmap();
+                atlasBitmap.InstallPixels(atlasInfo, (nint)atlas->Data, atlas->Pitch);
+
+                for (var i = 0; i < atlas->RegionCount; i++)
+                {
+                    var region = atlas->Regions[i];
+                    DrawAtlasRegion(canvas, atlasBitmap, region);
+                }
+            }
+        }
+        canvas.Flush();
+
+        using var image = SKImage.FromBitmap(bmp);
+        return image.Encode(SKEncodedImageFormat.Png, 100);
+
+        // Draw a region of the texture atlas
+        static void DrawAtlasRegion(
+            SKCanvas canvas,
+            SKBitmap atlasBitmap,
+            TextureAtlasRegion region
+        )
+        {
+            var source = new SKRect(
+                region.AtlasX,
+                region.AtlasY,
+                region.AtlasX + region.Width,
+                region.AtlasY + region.Height
+            );
+
+            var destination = new SKRect(
+                region.DstX,
+                region.DstY,
+                region.DstX + region.Width,
+                region.DstY + region.Height
+            );
+
+            var color = region.Color;
+            var foreground = new SKColor(
+                (byte)(color >> 24),
+                (byte)(color >> 16),
+                (byte)(color >> 8),
+                (byte)(255 - (color & 0xFF))
+            );
+
+            using var shader = SKShader.CreateColor(foreground);
+            using var paint = new SKPaint();
+            paint.Shader = shader;
+            paint.BlendMode = SKBlendMode.SrcOver;
+            paint.IsAntialias = false;
+
+            canvas.DrawBitmap(atlasBitmap, source, destination, paint);
+        }
     }
 
     /// <summary>
