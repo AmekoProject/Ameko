@@ -80,6 +80,13 @@ public class SilkRenderer : OpenGlControlBase
         _scaleFactor = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0d;
         MediaController?.ScreenScaleFactor = _scaleFactor;
 
+        // Determine and configure the maximum allowed texture size
+        _gl.GetInteger(GLEnum.MaxTextureSize, out var maxTextureSize);
+        var atlasMaxSize = 1;
+        while (atlasMaxSize <= maxTextureSize / 2)
+            atlasMaxSize *= 2;
+        MediaController?.SetMaximumTextureSize(atlasMaxSize);
+
         // Set up the shader program
         _shader = new Shader(
             _gl,
@@ -183,6 +190,8 @@ public class SilkRenderer : OpenGlControlBase
                 _textureS.SetTextureR8(
                     (uint)atlas->Width,
                     (uint)atlas->Height,
+                    (uint)atlas->UsedWidth,
+                    (uint)atlas->UsedHeight,
                     (uint)atlas->Pitch,
                     atlas->Data
                 );

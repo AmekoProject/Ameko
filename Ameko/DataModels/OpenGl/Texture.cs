@@ -121,48 +121,68 @@ public class Texture : IDisposable
     /// <summary>
     /// Set a single-channel, 8-bit texture
     /// </summary>
-    /// <param name="width">Width of the texture</param>
-    /// <param name="height">Height of the texture</param>
+    /// <param name="textureWidth">Width of the texture</param>
+    /// <param name="textureHeight">Height of the texture</param>
+    /// <param name="uploadWidth">Width of the portion of the texture to actually upload</param>
+    /// <param name="uploadHeight">Height of the portion of the texture to actually upload</param>
     /// <param name="pitch">Pitch of the texture</param>
     /// <param name="data">Pixels</param>
-    public unsafe void SetTextureR8(uint width, uint height, uint pitch, byte* data)
+    public unsafe void SetTextureR8(
+        uint textureWidth,
+        uint textureHeight,
+        uint uploadWidth,
+        uint uploadHeight,
+        uint pitch,
+        byte* data
+    )
     {
+        if (uploadWidth == 0 || uploadHeight == 0)
+            return;
+
+        if (uploadWidth > textureWidth || uploadHeight > textureHeight || pitch < uploadWidth)
+            throw new ArgumentException("Invalid texture dimensions");
+
         _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
         _gl.PixelStore(PixelStoreParameter.UnpackRowLength, (int)pitch);
 
-        if (_width != width || _height != height)
+        try
         {
-            _gl.TexImage2D(
+            if (_width != textureWidth || _height != textureHeight)
+            {
+                _gl.TexImage2D(
+                    GLEnum.Texture2D,
+                    0,
+                    InternalFormat.R8,
+                    textureWidth,
+                    textureHeight,
+                    0,
+                    PixelFormat.Red,
+                    PixelType.UnsignedByte,
+                    null
+                );
+
+                _width = textureWidth;
+                _height = textureHeight;
+            }
+
+            _gl.TexSubImage2D(
                 GLEnum.Texture2D,
                 0,
-                InternalFormat.R8,
-                width,
-                height,
                 0,
+                0,
+                uploadWidth,
+                uploadHeight,
                 PixelFormat.Red,
                 PixelType.UnsignedByte,
-                null
+                data
             );
-
-            _width = width;
-            _height = height;
         }
-
-        _gl.TexSubImage2D(
-            GLEnum.Texture2D,
-            0,
-            0,
-            0,
-            width,
-            height,
-            PixelFormat.Red,
-            PixelType.UnsignedByte,
-            data
-        );
-
-        // Restore default unpack state.
-        _gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
-        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
+        finally
+        {
+            // Restore the unpack state
+            _gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
+            _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
+        }
     }
 
     private void SetTextureParams(bool applySwizzle)

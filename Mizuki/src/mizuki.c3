@@ -447,6 +447,18 @@ fn CInt preload_font_directory(GlobalContext* g_ctx, ZString dir_name) @export
 }
 
 <*
+ Configure the maximum allowed texture size
+ @param [&in] g_ctx : `context to use`
+ @param size : `texture size in pixels`
+
+ @require g_ctx.ffms.video_source != null : `video source must be loaded`
+*>
+fn void set_maximum_texture_size(GlobalContext* g_ctx, CInt size) @export
+{
+	buffers::set_maximum_texture_size(g_ctx, size);
+}
+
+<*
  Set the logging callback
  @param callback : `delegate function for logging`
 *>

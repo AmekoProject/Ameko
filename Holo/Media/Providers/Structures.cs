@@ -85,6 +85,8 @@ public struct TextureAtlas
     public unsafe byte* Data;
     public unsafe TextureAtlasRegion* Regions;
     public int RegionCount;
+    public int UsedWidth;
+    public int UsedHeight;
 }
 
 [StructLayout(LayoutKind.Sequential)]

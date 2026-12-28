@@ -244,6 +244,12 @@ public interface ISourceProvider
     );
 
     /// <summary>
+    /// Set the maximum allowed texture size
+    /// </summary>
+    /// <param name="size">Texture size in pixels</param>
+    void SetMaximumTextureSize(int size);
+
+    /// <summary>
     /// Clear the cache
     /// </summary>
     /// <param name="days">Expiration time</param>

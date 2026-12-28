@@ -55,6 +55,7 @@ struct BuffersContext
 	short[] audio_buffer;
 	AudioFrame* audio_frame;
 	List{Bitmap*} viz_buffers;
+	int max_texture_size;
 }
 
 struct GlobalContext
@@ -70,6 +71,7 @@ fn GlobalContext* create_context()
 	ctx.buffers.frame_buffers.init(mem);
 	ctx.buffers.viz_buffers.init(mem);
 	ctx.libass.profiler_seen_fonts.init(mem);
+	ctx.buffers.max_texture_size = 1024; // Minumum max size permitted by OpenGL 150 Core
 	return ctx;
 }
 
