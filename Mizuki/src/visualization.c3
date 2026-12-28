@@ -642,3 +642,92 @@ fn String format_qtr_seconds(char[] buffer, long total_ms) @local
 	if (rem < 625.0) return (String)io::bprintf(buffer, ".50") ?? "";
 	return (String)io::bprintf(buffer, ".75") ?? "";
 }
+
+fn uint spectrum_color(double intensity) @local
+{
+    intensity = math::clamp(intensity, 0.0, 1.0);
+
+    uint r = (uint)(62.0 * intensity + 0.5);
+    uint g = (uint)(207.0 * intensity + 0.5);
+    uint b = (uint)(142.0 * intensity + 0.5);
+
+    return 0xff000000 | (r << 16) | (g << 8) | b;
+}
+
+fn double spectrum_bin_at(double position, int max_band, double scale_log, double log_ratio) @local
+{
+    double bin_linear = 1.0 + position * (double)(max_band - 1);
+    double bin_log = math::exp(position * scale_log);
+
+    return bin_linear + log_ratio * (bin_log - bin_linear);
+}
+
+fn void fft_forward(int n, float* real, float* imag) @local
+{
+	const double NEGATIVE_TWO_PI = -1 * math::TWO_PI;
+
+	int j = 0; // Bit-reversal permutation
+
+	for (int i = 1; i < n; i++)
+	{
+		int bit = n >> 1;
+
+		while ((j & bit) != 0)
+		{
+			j ^= bit;
+			bit >>= 1;
+		}
+
+		j ^= bit;
+
+		if (i < j)
+        {
+            @swap(real[i], real[j]);
+            @swap(imag[i], imag[j]);
+        }
+	}
+
+	// Iterative Cooley-Tukey butterflies
+	for (int block_size = 2; block_size <= n; block_size <<= 1)
+	{
+		int half_size = block_size / 2;
+		double angle = NEGATIVE_TWO_PI / (double)block_size;
+
+		double step_real = math::cos(angle);
+        double step_imag = math::sin(angle);
+
+		for (int base = 0; base < n; base += block_size)
+        {
+            double w_real = 1.0;
+            double w_imag = 0.0;
+
+            for (int k = 0; k < half_size; k++)
+            {
+                int even = base + k;
+                int odd  = even + half_size;
+
+                float even_real = real[even];
+                float even_imag = imag[even];
+
+                float odd_real = real[odd];
+                float odd_imag = imag[odd];
+
+                double t_real = w_real * odd_real - w_imag * odd_imag;
+                double t_imag = w_real * odd_imag + w_imag * odd_real;
+
+                real[even] = (float)(even_real + t_real);
+                imag[even] = (float)(even_imag + t_imag);
+
+                real[odd] = (float)(even_real - t_real);
+                imag[odd] = (float)(even_imag - t_imag);
+
+                // Advance the twiddle factor
+                double next_w_real = w_real * step_real - w_imag * step_imag;
+                double next_w_imag = w_real * step_imag + w_imag * step_real;
+
+                w_real = next_w_real;
+                w_imag = next_w_imag;
+            }
+        }
+	}
+}
