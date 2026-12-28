@@ -634,36 +634,44 @@ fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 	float* fft_imag = scratch + fft_size;
 	float* power    = scratch + 2 * fft_size;
 
+	long previous_first = long::min;
+
 	for (int x = 0; x < bmp.width; x++)
 	{
 		double t    = (double)view.start_ms + (double)x * view.ms_per_pixel;
 		long sample = (long)math::floor(t * sample_rate / 1000.0);
 		long first  = (sample / hop) * hop - fft_size / 2;
 
-		// No window function, same as Aegisub
-		for (int i = 0; i < fft_size; i++)
+		// Remember the previous FFT window position to eliminate useless FFT calls
+		if (first != previous_first)
 		{
-			long idx    = first + i;
-			float value = 0.0f;
-
-			if (idx >= 0 && idx < (long)view.effective_array_len)
+			// No window function
+			for (int i = 0; i < fft_size; i++)
 			{
-				sz frame = (sz)idx;
-				value = is_stereo ? (float)((double)((int)audio[2 * frame] + (int)audio[2 * frame + 1]) / 65536.0) : (float)(audio[frame] / 32768.0);
+				long idx    = first + i;
+				float value = 0.0f;
+
+				if (idx >= 0 && idx < (long)view.effective_array_len)
+				{
+					sz frame = (sz)idx;
+					value = is_stereo ? (float)((double)((int)audio[2 * frame] + (int)audio[2 * frame + 1]) / 65536.0) : (float)(audio[frame] / 32768.0);
+				}
+
+				fft_real[i] = value;
+				fft_imag[i] = 0.0f;
 			}
 
-			fft_real[i] = value;
-			fft_imag[i] = 0.0f;
-		}
+			fft_forward(fft_size, fft_real, fft_imag);
 
-		fft_forward(fft_size, fft_real, fft_imag);
+			// Calculate logarithmic power
+			for (int k = 0; k < bins; k++)
+			{
+				double re = fft_real[k];
+				double im = fft_imag[k];
+				power[k] = (float)math::log10(math::sqrt(re * re + im * im) * power_scale + 1.0);
+			}
 
-		// Logarithmic power, not decibels
-		for (int k = 0; k < bins; k++)
-		{
-			double re = fft_real[k];
-			double im = fft_imag[k];
-			power[k] = (float)math::log10(math::sqrt(re * re + im * im) * power_scale + 1.0);
+			previous_first = first;
 		}
 
 		// Rows from the bottom (low frequencies) to the top
