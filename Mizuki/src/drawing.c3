@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-module mizuki;
+module mizuki::visualization;
 
 import std::math;
 import mizuki::font;
 import tekuplus;
-
-<* Size of a color in bytes *>
-const int COLOR_SIZE = 4;
 
 <*
  Draw a 1-pixel wide vertical line
@@ -192,4 +189,96 @@ fn void Bitmap.draw_glyph(Bitmap* this, int x, int y, Glyph glyph, Color color)
 			}
 		}
 	}
+}
+
+<*
+ Icy Pink color scheme: violet through magenta to a pale pink.
+ Modeled on Aegisub's "Icy Blue", using the same 0-255 HSL scale
+ @param t : `intensity from 0 to 1`
+ @return `ARGB color`
+*>
+fn uint icy_pink(double t)
+{
+	const double HUE_START        = 191.0; // violet, same as Icy Blue
+	const double HUE_END          = 234.0; // pink
+	const double SATURATION_START = 127.0;
+	const double SATURATION_END   = 255.0;
+	const double LIGHTNESS_PEAK   = 235.0; // 255 is pure white
+	const double LIGHTNESS_GAMMA  = 0.8;   // below 1 lifts the midtones for dark backgrounds
+
+	double h = (HUE_START + (HUE_END - HUE_START) * t) / 255.0;
+	double s = (SATURATION_START + (SATURATION_END - SATURATION_START) * t) / 255.0;
+	double l = LIGHTNESS_PEAK * math::pow(t, LIGHTNESS_GAMMA) / 255.0;
+
+	double q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+	double p = 2.0 * l - q;
+
+	uint r = hue_channel(p, q, h + 1.0 / 3.0);
+	uint g = hue_channel(p, q, h);
+	uint b = hue_channel(p, q, h - 1.0 / 3.0);
+
+	return 0xff000000 | (r << 16) | (g << 8) | b;
+}
+
+<*
+ Calculates an 8-bit color channel using
+ the hue interpolation step of the HSL-to-RGB conversion algorithm.
+ @param p : `the lower interpolation value in the normalized range [0, 1]`
+ @param q : `the upper interpolation value in the normalized range [0, 1]`
+ @param h : `The hue position for this channel expressed as a fraction of a full hue rotation`
+ @return `the resulting channel intensity, scaled and clamped to [0, 255]`
+*>
+fn uint hue_channel(double p, double q, double h)
+{
+	if (h < 0.0) h += 1.0;
+	if (h > 1.0) h -= 1.0;
+
+	double v = p;
+	if (6.0 * h < 1.0)
+	{
+		v = p + (q - p) * 6.0 * h;
+	}
+	else if (2.0 * h < 1.0)
+	{
+		v = q;
+	}
+	else if (3.0 * h < 2.0)
+	{
+		v = p + (q - p) * (2.0 / 3.0 - h) * 6.0;
+	}
+
+	return (uint)math::clamp(v * 255.0, 0.0, 255.0);
+}
+
+<*
+ Give a color an alpha value, premultiplying its channels
+ @param color : `opaque ARGB color`
+ @param alpha : `0 (transparent) to 255 (opaque)`
+ @return `premultiplied ARGB color`
+*>
+fn uint premultiply(uint color, uint alpha)
+{
+	uint r = (((color >> 16) & 0xff) * alpha + 127) / 255;
+	uint g = (((color >> 8) & 0xff) * alpha + 127) / 255;
+	uint b = ((color & 0xff) * alpha + 127) / 255;
+
+	return (alpha << 24) | (r << 16) | (g << 8) | b;
+}
+
+<*
+ Composite a premultiplied color over another
+ @param src : `color on top`
+ @param dst : `color underneath`
+ @return `blended color`
+*>
+fn uint blend_over(uint src, uint dst)
+{
+	uint inv = 255 - (src >> 24);
+
+	uint a = (((dst >> 24) & 0xff) * inv + 127) / 255;
+	uint r = (((dst >> 16) & 0xff) * inv + 127) / 255;
+	uint g = (((dst >> 8) & 0xff) * inv + 127) / 255;
+	uint b = ((dst & 0xff) * inv + 127) / 255;
+
+	return src + ((a << 24) | (r << 16) | (g << 8) | b);
 }
