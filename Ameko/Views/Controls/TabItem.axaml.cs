@@ -18,9 +18,11 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Holo.Configuration.Keybinds;
 using Holo.Models;
+using Holo.Providers;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 
 namespace Ameko.Views.Controls;
 
@@ -282,18 +284,27 @@ public partial class TabItem : ReactiveUserControl<TabItemViewModel>
             vm.CopyFrame.RegisterHandler(DoCopyFrameAsync).DisposeWith(disposables);
             // csharpier-ignore-end
 
-            // Register keybinds
-            vm.KeybindService.KeybindRegistrar.KeybindsChanged += (_, _) =>
-            {
-                AttachKeybinds(vm);
-            };
+            vm.KeybindService.KeybindRegistrar.KeybindsChanged += OnKeybindsChanged;
+            vm.LayoutProvider.LayoutChanged += OnLayoutChanged;
 
-            // Apply layouts
-            vm.LayoutProvider.LayoutChanged += (_, args) =>
-            {
-                ApplyLayout(vm, args.Layout);
-            };
+            Scope
+                .Create(() =>
+                {
+                    vm.KeybindService.KeybindRegistrar.KeybindsChanged -= OnKeybindsChanged;
+                    vm.LayoutProvider.LayoutChanged -= OnLayoutChanged;
+                })
+                .DisposeWith(disposables);
         });
+    }
+
+    private void OnKeybindsChanged(object? o, EventArgs eventArgs)
+    {
+        AttachKeybinds(ViewModel);
+    }
+
+    private void OnLayoutChanged(object? _, ILayoutProvider.LayoutChangedEventArgs args)
+    {
+        ApplyLayout(ViewModel, args.Layout);
     }
 
     private void ApplyLayout(TabItemViewModel? vm, Layout? layout)

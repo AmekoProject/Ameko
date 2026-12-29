@@ -52,7 +52,8 @@ public class TabFactory(IServiceProvider provider) : ITabFactory
     /// <inheritdoc cref="ITabFactory.Release"/>
     public void Release(Workspace workspace)
     {
-        _cache.Remove(workspace);
+        if (_cache.Remove(workspace, out var vm))
+            vm.Dispose();
     }
 
     /// <inheritdoc />

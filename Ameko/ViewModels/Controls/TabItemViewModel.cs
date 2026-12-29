@@ -22,7 +22,7 @@ using ReactiveUI.Primitives.Signals;
 
 namespace Ameko.ViewModels.Controls;
 
-public partial class TabItemViewModel : ViewModelBase
+public sealed partial class TabItemViewModel : ViewModelBase, IDisposable
 {
     #region Interactions
 
@@ -451,39 +451,46 @@ public partial class TabItemViewModel : ViewModelBase
         LayoutStateManager = layoutStateManager;
         _vmFactory = vmFactory;
 
-        Workspace.SelectionManager.SelectionChanged += async (_, _) =>
+        Workspace.SelectionManager.SelectionChanged += OnSelectionManagerSelectionChanged;
+        Workspace.FileModifiedExternally += OnWorkspaceFileModifiedExternally;
+    }
+
+    private async void OnWorkspaceFileModifiedExternally(object? o, EventArgs eventArgs)
+    {
+        try
         {
-            try
-            {
-                await SelectEvents.Handle(Workspace.SelectionManager.SelectedEventCollection);
-                VisibleKnpTerms.ReplaceRange(FindVisibleKnpTerms());
-            }
-            catch
-            {
-                // ignored
-            }
-        };
+            var result = await ShowFileModifiedDialog.Handle(
+                new FileModifiedDialogViewModel(Workspace.Title)
+            );
 
-        Workspace.FileModifiedExternally += async (_, _) =>
+            if (result is null || result.Result == FileModifiedDialogClosedResult.Ignore)
+                return;
+
+            throw new NotImplementedException("FileModifiedDialogClosedResult.SaveAs");
+        }
+        catch (Exception ex) when (ex is not NotImplementedException)
         {
-            try
-            {
-                var result = await ShowFileModifiedDialog.Handle(
-                    new FileModifiedDialogViewModel(Workspace.Title)
-                );
+            _logger.LogError(ex, "An exception was thrown in the FileModifiedExternally handler");
+        }
+    }
 
-                if (result is null || result.Result == FileModifiedDialogClosedResult.Ignore)
-                    return;
+    private async void OnSelectionManagerSelectionChanged(object? o, EventArgs eventArgs)
+    {
+        try
+        {
+            await SelectEvents.Handle(Workspace.SelectionManager.SelectedEventCollection);
+            VisibleKnpTerms.ReplaceRange(FindVisibleKnpTerms());
+        }
+        catch
+        {
+            // ignored
+        }
+    }
 
-                throw new NotImplementedException("FileModifiedDialogClosedResult.SaveAs");
-            }
-            catch (Exception ex) when (ex is not NotImplementedException)
-            {
-                _logger.LogError(
-                    ex,
-                    "An exception was thrown in the FileModifiedExternally handler"
-                );
-            }
-        };
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Workspace.SelectionManager.SelectionChanged -= OnSelectionManagerSelectionChanged;
+        Workspace.FileModifiedExternally -= OnWorkspaceFileModifiedExternally;
     }
 }

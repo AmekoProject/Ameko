@@ -22,6 +22,7 @@ public partial class LogWindow : ReactiveWindow<LogWindowViewModel>
     public LogWindow()
     {
         InitializeComponent();
+        Closed += (_, _) => ViewModel?.Dispose();
 
         this.WhenActivated(disposables =>
         {

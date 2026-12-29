@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Windows.Input;
 using Holo.Models;
@@ -13,7 +14,7 @@ using ReactiveUI.Primitives.Signals;
 
 namespace Ameko.ViewModels.Windows;
 
-public class LogWindowViewModel : ViewModelBase
+public sealed class LogWindowViewModel : ViewModelBase, IDisposable
 {
     private readonly ILogProvider _logProvider;
 
@@ -33,11 +34,7 @@ public class LogWindowViewModel : ViewModelBase
     public LogWindowViewModel(ILogProvider logProvider)
     {
         _logProvider = logProvider;
-        _logProvider.LogEntries.CollectionChanged += (_, args) =>
-        {
-            if (args.NewItems is not null && args.NewItems.Count > 0)
-                SelectedLog = args.NewItems[^1];
-        };
+        _logProvider.LogEntries.CollectionChanged += OnLogLogged;
 
         CopySelection = new Interaction<string, RxVoid>();
         CopySelectionCommand = ReactiveCommand.CreateFromTask(async () =>
@@ -47,5 +44,17 @@ public class LogWindowViewModel : ViewModelBase
             var logs = SelectedLogs.OrderBy(l => l.Timestamp).Select(l => l.ToString());
             await CopySelection.Handle(string.Join(Environment.NewLine, logs));
         });
+    }
+
+    private void OnLogLogged(object? _, NotifyCollectionChangedEventArgs args)
+    {
+        if (args.NewItems is not null && args.NewItems.Count > 0)
+            SelectedLog = args.NewItems[^1];
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _logProvider.LogEntries.CollectionChanged -= OnLogLogged;
     }
 }
