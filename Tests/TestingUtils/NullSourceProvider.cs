@@ -110,7 +110,8 @@ public unsafe class NullSourceProvider : ISourceProvider
         long* eventBounds,
         int eventBoundsLength,
         int selectedEventIndex,
-        AudioVisualizationStyle style
+        AudioVisualizationStyle style,
+        SpectrumColorScheme spectrumColorScheme
     )
     {
         return null;
@@ -129,7 +130,8 @@ public unsafe class NullSourceProvider : ISourceProvider
         long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        AudioVisualizationStyle style
+        AudioVisualizationStyle style,
+        SpectrumColorScheme spectrumColorScheme
     )
     {
         return null;
