@@ -31,6 +31,8 @@ internal sealed class ConfigurationModel
     public PropagateFields PropagateFields { get; init; } = PropagateFields.NonText;
     public AudioVisualizationStyle DefaultVisualizationStyle { get; init; } =
         AudioVisualizationStyle.Waveform;
+
+    public WaveformColorScheme WaveformColorScheme { get; init; } = WaveformColorScheme.Melon;
     public SpectrumColorScheme SpectrumColorScheme { get; init; } = SpectrumColorScheme.IcyPink;
     public List<string> RepositoryUrls { get; init; } = [];
     public Dictionary<string, string> ScriptMenuOverrides { get; init; } = [];

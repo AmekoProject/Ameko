@@ -22,3 +22,24 @@ public enum SpectrumColorScheme
     /// </summary>
     IcyGreen = 2,
 }
+
+/// <summary>
+/// Color scheme to use for the waveform audio visualization
+/// </summary>
+public enum WaveformColorScheme
+{
+    /// <summary>
+    /// Ameko's default waveform color
+    /// </summary>
+    Melon = 0,
+
+    /// <summary>
+    /// A pink waveform option
+    /// </summary>
+    Sakura = 1,
+
+    /// <summary>
+    /// A yellow-gold waveform option
+    /// </summary>
+    Yuzu = 2,
+}

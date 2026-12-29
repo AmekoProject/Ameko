@@ -131,6 +131,7 @@ public interface ISourceProvider
     /// <param name="eventBoundsLength">Length of the <paramref name="eventBounds"> array</paramref></param>
     /// <param name="selectedEventIndex">Index of the currently-selected event</param>
     /// <param name="style">Audio visualization style</param>
+    /// <param name="waveformColorScheme">Color scheme to use for the waveform visualization</param>
     /// <param name="spectrumColorScheme">Color scheme to use for the spectrum visualization</param>
     /// <returns>Output bitmap</returns>
     unsafe Bitmap* GetVisualizationFrameEventsView(
@@ -145,6 +146,7 @@ public interface ISourceProvider
         int eventBoundsLength,
         int selectedEventIndex,
         AudioVisualizationStyle style,
+        WaveformColorScheme waveformColorScheme,
         SpectrumColorScheme spectrumColorScheme
     );
 
@@ -163,6 +165,7 @@ public interface ISourceProvider
     /// <param name="syllables">Array of syllables</param>
     /// <param name="syllablesLength">Length of the <paramref name="syllables"> array</paramref></param>
     /// <param name="style">Audio visualization style</param>
+    /// <param name="waveformColorScheme">Color scheme to use for the waveform visualization</param>
     /// <param name="spectrumColorScheme">Color scheme to use for the spectrum visualization</param>
     /// <returns>Output bitmap</returns>
     unsafe Bitmap* GetVisualizationFrameSyllablesView(
@@ -178,6 +181,7 @@ public interface ISourceProvider
         SyllableInfo* syllables,
         int syllablesLength,
         AudioVisualizationStyle style,
+        WaveformColorScheme waveformColorScheme,
         SpectrumColorScheme spectrumColorScheme
     );
 

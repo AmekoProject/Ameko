@@ -812,6 +812,7 @@ public class MediaController : BindableBase
                     0,
                     0,
                     AudioVisualizationStyle.Waveform,
+                    WaveformColorScheme.Melon,
                     SpectrumColorScheme.IcyPink
                 );
             }
@@ -1269,6 +1270,7 @@ public class MediaController : BindableBase
                             _eventBounds.Length,
                             _activeEvent.Index - 1,
                             VisualizationStyle,
+                            _configuration.WaveformColorScheme,
                             _configuration.SpectrumColorScheme
                         );
                     }
@@ -1289,6 +1291,7 @@ public class MediaController : BindableBase
                             ptr,
                             _syllables.Length,
                             VisualizationStyle,
+                            _configuration.WaveformColorScheme,
                             _configuration.SpectrumColorScheme
                         );
                     }

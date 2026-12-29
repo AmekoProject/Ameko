@@ -123,6 +123,7 @@ public struct VisualizationEventsViewParams
     public int EventBoundsLength;
     public int SelectedEventIndex;
     public int ViewStyle;
+    public int WaveformColorScheme;
     public int SpectrumColorScheme;
 }
 
@@ -139,5 +140,6 @@ public struct VisualizationSyllablesViewParams
     public unsafe SyllableInfo* Syllables;
     public int SyllablesLength;
     public int ViewStyle;
+    public int WaveformColorScheme;
     public int SpectrumColorScheme;
 }

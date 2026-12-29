@@ -136,6 +136,11 @@ public interface IConfiguration
     AudioVisualizationStyle DefaultVisualizationStyle { get; set; }
 
     /// <summary>
+    /// Color scheme to use for the waveform visualization
+    /// </summary>
+    WaveformColorScheme WaveformColorScheme { get; set; }
+
+    /// <summary>
     /// Color scheme to use for the spectrum visualization
     /// </summary>
     SpectrumColorScheme SpectrumColorScheme { get; set; }

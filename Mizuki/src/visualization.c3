@@ -17,7 +17,9 @@ const double ALPHA_GAIN = 4.0;
 
 constset Color : uint
 {
-	WAVEFORM          = 0xff3ecf8e,
+	WAVEFORM_MELON    = 0xff3ecf8e,
+	WAVEFORM_SAKURA   = 0xfff472b6,
+	WAVEFORM_YUZU     = 0xfff2cc60,
 	VIDEO_PLAYHEAD    = 0xffffffff,
 	AUDIO_PLAYHEAD    = 0xff29b6f6,
 	QTR_SECONDS       = 0xff4a4a50,
@@ -37,10 +39,17 @@ constset ViewStyle : int
 	SPECTRUM = 1,
 }
 
+constset WaveformColorScheme : int
+{
+	MELON  = 0,
+	SAKURA = 1,
+	YUZU   = 2,
+}
+
 constset SpectrumColorScheme : int
 {
-	ICY_PINK = 0,
-	ICY_BLUE = 1,
+	ICY_PINK  = 0,
+	ICY_BLUE  = 1,
 	ICY_GREEN = 2,
 }
 
@@ -117,7 +126,7 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 	switch (params.style)
 	{
 		case WAVEFORM:
-			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale, params.waveform_scheme);
 		case SPECTRUM:
 			SpectrumCache* cache = &g_ctx.visualization.cache;
 			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale, params.spectrum_scheme);
@@ -174,7 +183,7 @@ fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSy
 	switch (params.style)
 	{
 		case WAVEFORM:
-			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale, params.waveform_scheme);
 		case SPECTRUM:
 			SpectrumCache* cache = &g_ctx.visualization.cache;
 			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale, params.spectrum_scheme);
@@ -544,8 +553,25 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
  @param sample_rate : `sample rate of the audio`
  @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale) @local
+fn void draw_waveform(
+	Bitmap* bmp,
+	State view,
+	short[] audio,
+	bool is_stereo,
+	int sample_rate,
+	double amplitude_scale,
+	WaveformColorScheme scheme
+) @local
 {
+	Color waveform_color;
+	switch (scheme)
+	{
+		case MELON:  waveform_color = Color.WAVEFORM_MELON;
+		case SAKURA: waveform_color = Color.WAVEFORM_SAKURA;
+		case YUZU:   waveform_color = Color.WAVEFORM_YUZU;
+		default:     waveform_color = Color.WAVEFORM_MELON;
+	}
+
 	for (int x = 0; x < bmp.width; x++)
 	{
 		double t0 = (double)view.start_ms + (double)x * view.ms_per_pixel;
@@ -588,7 +614,7 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 		int min_y    = center_y - (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
 		int max_y    = center_y - (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
 
-		bmp.draw_line_v(x, min_y, max_y, Color.WAVEFORM);
+		bmp.draw_line_v(x, min_y, max_y, waveform_color);
 	}
 }
 
@@ -601,7 +627,16 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
  @param sample_rate : `sample rate of the audio`
  @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale, SpectrumColorScheme scheme) @local
+fn void draw_spectrum(
+	Bitmap* bmp,
+	State view,
+	SpectrumCache* cache,
+	short[] audio,
+	bool is_stereo,
+	int sample_rate,
+	double amplitude_scale,
+	SpectrumColorScheme scheme
+) @local
 {
 	const double MAX_FREQ = 20000.0;
 	const double FREQ_REF = 1000.0;
@@ -631,15 +666,7 @@ fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] aud
 	// Initialize the cache if it isn't already
 	if (!cache.is_initialized)
 	{
-		cache.init(
-			view.effective_array_len,
-			fft_size,
-			hop,
-			bins,
-			is_stereo,
-			power_scale,
-			CACHE_MAX_BYTES
-		);
+		cache.init(view.effective_array_len, fft_size, hop, bins, is_stereo, power_scale, CACHE_MAX_BYTES);
 	}
 
 	uint[PALETTE_SIZE + 1] palette = {};
@@ -653,8 +680,8 @@ fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] aud
 	float* scratch = mem::alloc_array(float, (sz)(2 * fft_size + bins));
 	defer mem::free(scratch);
 
-	float* fft_real = scratch;
-	float* fft_imag = scratch + fft_size;
+	float* fft_real      = scratch;
+	float* fft_imag      = scratch + fft_size;
 	float* power_scratch = scratch + 2 * fft_size;
 
 	for (int x = 0; x < bmp.width; x++)
@@ -664,24 +691,24 @@ fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] aud
 		long first  = (sample / hop) * hop - fft_size / 2;
 
 		SpectrumCacheEntry* entry = cache.get_entry(sample);
-		float* power = power_scratch;
-		bool needs_fft = true;
+		float* power              = power_scratch;
+		bool needs_fft            = true;
 
 		if (entry != null)
 		{
 			if (entry.power != null) // Cache hit
 			{
 				power = entry.power;
-       			needs_fft = false;
+				needs_fft = false;
 			}
 			else // Cache miss
 			{
-				sz spectrum_index = (sz)sample / (sz)hop;
-        		sz macroblock_index = spectrum_index >> CACHE_BLOCK_SHIFT;
+				sz spectrum_index           = (sz)sample / (sz)hop;
+				sz macroblock_index         = spectrum_index >> CACHE_BLOCK_SHIFT;
 				SpectrumCacheBlock* witness = cache.macroblocks[macroblock_index];
-				
+
 				sz power_bytes = float::size * (sz)bins;
-        		cache.make_room(power_bytes, witness);
+				cache.make_room(power_bytes, witness);
 
 				entry.power = mem::alloc_array(float, bins);
 				cache.cached_bytes += power_bytes;
@@ -702,7 +729,9 @@ fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] aud
 				if (idx >= 0 && idx < (long)view.effective_array_len)
 				{
 					sz frame = (sz)idx;
-					value = is_stereo ? (float)((double)((int)audio[2 * frame] + (int)audio[2 * frame + 1]) / 65536.0) : (float)(audio[frame] / 32768.0);
+					value = is_stereo
+						? (float)((double)((int)audio[2 * frame] + (int)audio[2 * frame + 1]) / 65536.0)
+						: (float)(audio[frame] / 32768.0);
 				}
 
 				fft_real[i] = value;

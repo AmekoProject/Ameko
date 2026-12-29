@@ -61,6 +61,7 @@ public class Configuration : BindableBase, IConfiguration
     private decimal _referenceFontSize;
     private PropagateFields _propagateFields;
     private AudioVisualizationStyle _defaultVisualizationStyle;
+    private WaveformColorScheme _waveformColorScheme;
     private SpectrumColorScheme _spectrumColorScheme;
     private readonly RangeObservableCollection<string> _repositoryUrls;
     private readonly Dictionary<string, string> _scriptMenuOverrides;
@@ -227,6 +228,13 @@ public class Configuration : BindableBase, IConfiguration
     }
 
     /// <inheritdoc />
+    public WaveformColorScheme WaveformColorScheme
+    {
+        get => _waveformColorScheme;
+        set => SetProperty(ref _waveformColorScheme, value);
+    }
+
+    /// <inheritdoc />
     public SpectrumColorScheme SpectrumColorScheme
     {
         get => _spectrumColorScheme;
@@ -317,6 +325,7 @@ public class Configuration : BindableBase, IConfiguration
                 ReferenceFontSize = ReferenceFontSize,
                 PropagateFields = PropagateFields,
                 DefaultVisualizationStyle = DefaultVisualizationStyle,
+                WaveformColorScheme = WaveformColorScheme,
                 SpectrumColorScheme = SpectrumColorScheme,
                 RepositoryUrls = [.. RepositoryUrls],
                 ScriptMenuOverrides = new Dictionary<string, string>(ScriptMenuOverrides),
@@ -430,6 +439,7 @@ public class Configuration : BindableBase, IConfiguration
         _referenceFontSize = model.ReferenceFontSize;
         _propagateFields = model.PropagateFields;
         _defaultVisualizationStyle = model.DefaultVisualizationStyle;
+        _waveformColorScheme = model.WaveformColorScheme;
         _spectrumColorScheme = model.SpectrumColorScheme;
         _repositoryUrls = new RangeObservableCollection<string>(model.RepositoryUrls);
         _scriptMenuOverrides = new Dictionary<string, string>(model.ScriptMenuOverrides);

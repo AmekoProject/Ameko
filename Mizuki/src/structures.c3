@@ -144,6 +144,8 @@ struct VisualizationEventsViewParams
 	CInt selected_event_idx;
 	<* Visualization style *>
 	ViewStyle style;
+	<* Waveform color scheme *>
+	WaveformColorScheme waveform_scheme;
 	<* Spectrum color scheme *>
 	SpectrumColorScheme spectrum_scheme;
 }
@@ -171,6 +173,8 @@ struct VisualizationSyllablesViewParams
 	CInt syllables_len;
 	<* Visualization style *>
 	ViewStyle style;
+	<* Waveform color scheme *>
+	WaveformColorScheme waveform_scheme;
 	<* Spectrum color scheme *>
 	SpectrumColorScheme spectrum_scheme;
 }

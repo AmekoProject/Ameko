@@ -111,6 +111,7 @@ public unsafe class NullSourceProvider : ISourceProvider
         int eventBoundsLength,
         int selectedEventIndex,
         AudioVisualizationStyle style,
+        WaveformColorScheme waveformColorScheme,
         SpectrumColorScheme spectrumColorScheme
     )
     {
@@ -131,6 +132,7 @@ public unsafe class NullSourceProvider : ISourceProvider
         SyllableInfo* syllables,
         int syllablesLength,
         AudioVisualizationStyle style,
+        WaveformColorScheme waveformColorScheme,
         SpectrumColorScheme spectrumColorScheme
     )
     {
