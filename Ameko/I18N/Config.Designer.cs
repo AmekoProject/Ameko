@@ -452,5 +452,47 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("Config_RadioButton_VizStyle_Spectrum", resourceCulture);
             }
         }
+        
+        public static string Config_Label_SpectrumColorScheme {
+            get {
+                return ResourceManager.GetString("Config_Label_SpectrumColorScheme", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_IcyPink {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_IcyPink", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_IcyBlue {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_IcyBlue", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_IcyGreen {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_IcyGreen", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_IcyPink_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_IcyPink_ToolTip", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_IcyBlue_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_IcyBlue_ToolTip", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_IcyGreen_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_IcyGreen_ToolTip", resourceCulture);
+            }
+        }
     }
 }

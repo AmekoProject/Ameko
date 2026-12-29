@@ -222,4 +222,25 @@
     <data name="Config_RadioButton_VizStyle_Spectrum" xml:space="preserve">
         <value>Spectrum</value>
     </data>
+    <data name="Config_Label_SpectrumColorScheme" xml:space="preserve">
+        <value>Spectrum Color Scheme</value>
+    </data>
+    <data name="Config_RadioButton_Scs_IcyPink" xml:space="preserve">
+        <value>Icy Pink</value>
+    </data>
+    <data name="Config_RadioButton_Scs_IcyBlue" xml:space="preserve">
+        <value>Icy Blue</value>
+    </data>
+    <data name="Config_RadioButton_Scs_IcyGreen" xml:space="preserve">
+        <value>Icy Green</value>
+    </data>
+    <data name="Config_RadioButton_Scs_IcyPink_ToolTip" xml:space="preserve">
+        <value>Ameko's default spectrum colors, based on Icy Blue</value>
+    </data>
+    <data name="Config_RadioButton_Scs_IcyBlue_ToolTip" xml:space="preserve">
+        <value>Aegisub's default spectrum colors</value>
+    </data>
+    <data name="Config_RadioButton_Scs_IcyGreen_ToolTip" xml:space="preserve">
+        <value>A green option based on Icy Blue for nature lovers</value>
+    </data>
 </root>
