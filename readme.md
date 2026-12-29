@@ -30,16 +30,6 @@ Ameko is an editing suite for Advanced Substation Alpha (ASS) subtitles.
 - **Powerful API:** Scripts get direct access to AssCS to manipulate documents, events, override tags, and more.
 - **Integrated Script Help:** Bundle a Markdown file with your script, and it appears in the Help window.
 
-<h2 align="center">Future Prospects</h2>
-
-Potential features on Ameko's roadmap include:
-
-- **Audio Spectrum View:** Add a spectrum visualization option to complement the existing waveform one.
-- **Graphical Tools:** Tools for visually manipulating subtitles on the video.
-
-The inclusion of these features will likely rely on support from viewers like you! If you're interested in contributing
-to the project, please reach out!
-
 <h2 align="center">Running</h2>
 
 ### Windows & macOS
