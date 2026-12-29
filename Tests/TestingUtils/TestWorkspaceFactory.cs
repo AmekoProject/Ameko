@@ -26,7 +26,8 @@ public class TestWorkspaceFactory : IWorkspaceFactory
             new MediaController(
                 new NullSourceProvider(),
                 NullLogger<MediaController>.Instance,
-                persist
+                persist,
+                config
             )
         );
     }

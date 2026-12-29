@@ -36,7 +36,8 @@ public class ProjectTests
                 new MediaController(
                     new NullSourceProvider(),
                     NullLogger<MediaController>.Instance,
-                    persist
+                    persist,
+                    config
                 )
             ));
 
@@ -51,7 +52,8 @@ public class ProjectTests
                 new MediaController(
                     new NullSourceProvider(),
                     NullLogger<MediaController>.Instance,
-                    persist
+                    persist,
+                    config
                 )
             ));
     }
@@ -87,7 +89,8 @@ public class ProjectTests
             new MediaController(
                 new NullSourceProvider(),
                 NullLogger<MediaController>.Instance,
-                persist
+                persist,
+                config
             )
         );
     }
