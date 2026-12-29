@@ -327,6 +327,7 @@ public class IoService(
                 goto case MsgBoxButton.No; // lol
             case MsgBoxButton.No:
                 wsp.MediaController.CloseVideo();
+                wsp.MediaController.Dispose();
                 prj.CloseDocument(wsp.Id, replaceIfLast);
                 tabFactory.Release(wsp);
                 return true;

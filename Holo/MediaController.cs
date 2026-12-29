@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using AssCS;
 using AssCS.IO;
@@ -15,7 +16,7 @@ namespace Holo;
 /// <summary>
 /// Encapsulates media and playback control
 /// </summary>
-public class MediaController : BindableBase
+public sealed class MediaController : BindableBase, IDisposable
 {
     // ReSharper disable once InconsistentNaming
     private static readonly AssWriter _assWriter = new(new ConsumerInfo("", "", ""));
@@ -1336,6 +1337,24 @@ public class MediaController : BindableBase
     }
 
     /// <summary>
+    /// Request an updated frame when color scheme changes for live previewing
+    /// </summary>
+    private void OnConfigurationChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (!IsVideoLoaded || IsVideoPlaying)
+            return;
+
+        if (
+            args.PropertyName
+            is nameof(_configuration.WaveformColorScheme)
+                or nameof(_configuration.SpectrumColorScheme)
+        )
+        {
+            RequestFrame(CurrentFrame);
+        }
+    }
+
+    /// <summary>
     /// Controls playback
     /// </summary>
     /// <param name="provider">Source Provider to use</param>
@@ -1369,7 +1388,16 @@ public class MediaController : BindableBase
         if (!IsEnabled)
         {
             _logger.LogWarning("Source provider initialization failed! Disabling media playback.");
+            return;
         }
+
+        _configuration.PropertyChanged += OnConfigurationChanged;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _configuration.PropertyChanged -= OnConfigurationChanged;
     }
 
     /// <summary>
