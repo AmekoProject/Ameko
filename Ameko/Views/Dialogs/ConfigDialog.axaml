@@ -410,7 +410,7 @@
     <TabItem Header="{x:Static i18n:Config.Config_Header_Appearance}">
       <Grid
         ColumnDefinitions="Auto, Auto"
-        RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto"
+        RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
         RowSpacing="4"
         Margin="2"
@@ -504,7 +504,7 @@
           VerticalAlignment="Center"
           Content="{x:Static i18n:Config.Config_Label_DefaultVisualizationStyle}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="5">
+        <StackPanel Grid.Column="1" Grid.Row="5" Orientation="Horizontal" Spacing="4">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="DefaultVizStyle"
@@ -526,35 +526,70 @@
           Grid.Column="0"
           Grid.Row="6"
           VerticalAlignment="Center"
+          Content="{x:Static i18n:Config.Config_Label_WaveformColorScheme}"
+        />
+        <StackPanel Grid.Column="1" Grid.Row="6" Orientation="Horizontal" Spacing="4">
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="WaveformColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Wcs_Melon}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Wcs_Melon_ToolTip}"
+            IsChecked="{Binding Config.WaveformColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:WaveformColorScheme.Melon}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="WaveformColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Wcs_Sakura}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Wcs_Sakura_ToolTIp}"
+            IsChecked="{Binding Config.WaveformColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:WaveformColorScheme.Sakura}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="WaveformColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Wcs_Yuzu}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Wcs_Yuzu_ToolTIp}"
+            IsChecked="{Binding Config.WaveformColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:WaveformColorScheme.Yuzu}}"
+          />
+        </StackPanel>
+        <Label
+          Grid.Column="0"
+          Grid.Row="7"
+          VerticalAlignment="Center"
           Content="{x:Static i18n:Config.Config_Label_SpectrumColorScheme}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="6">
+        <StackPanel Grid.Column="1" Grid.Row="7" Orientation="Horizontal" Spacing="4">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="SpectrumColorScheme"
-            Content="{x:Static i18n:Config.Config_RadioButton_Scs_IcyPink}"
-            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_IcyPink_ToolTip}"
+            Content="{x:Static i18n:Config.Config_RadioButton_Scs_Rose}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_Rose_ToolTip}"
             IsChecked="{Binding Config.SpectrumColorScheme,
                                              Converter={StaticResource EnumConverter},
-                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.IcyPink}}"
+                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.Rose}}"
           />
           <RadioButton
             VerticalAlignment="Center"
             GroupName="SpectrumColorScheme"
-            Content="{x:Static i18n:Config.Config_RadioButton_Scs_IcyBlue}"
-            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_IcyBlue_ToolTip}"
+            Content="{x:Static i18n:Config.Config_RadioButton_Scs_Glacier}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_Glacier_ToolTip}"
             IsChecked="{Binding Config.SpectrumColorScheme,
                                              Converter={StaticResource EnumConverter},
-                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.IcyBlue}}"
+                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.Glacier}}"
           />
           <RadioButton
             VerticalAlignment="Center"
             GroupName="SpectrumColorScheme"
-            Content="{x:Static i18n:Config.Config_RadioButton_Scs_IcyGreen}"
-            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_IcyGreen_ToolTip}"
+            Content="{x:Static i18n:Config.Config_RadioButton_Scs_Aurora}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_Aurora_ToolTip}"
             IsChecked="{Binding Config.SpectrumColorScheme,
                                              Converter={StaticResource EnumConverter},
-                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.IcyGreen}}"
+                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.Aurora}}"
           />
         </StackPanel>
       </Grid>

@@ -33,7 +33,7 @@ internal sealed class ConfigurationModel
         AudioVisualizationStyle.Waveform;
 
     public WaveformColorScheme WaveformColorScheme { get; init; } = WaveformColorScheme.Melon;
-    public SpectrumColorScheme SpectrumColorScheme { get; init; } = SpectrumColorScheme.IcyPink;
+    public SpectrumColorScheme SpectrumColorScheme { get; init; } = SpectrumColorScheme.Rose;
     public List<string> RepositoryUrls { get; init; } = [];
     public Dictionary<string, string> ScriptMenuOverrides { get; init; } = [];
 

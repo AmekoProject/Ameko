@@ -813,7 +813,7 @@ public class MediaController : BindableBase
                     0,
                     AudioVisualizationStyle.Waveform,
                     WaveformColorScheme.Melon,
-                    SpectrumColorScheme.IcyPink
+                    SpectrumColorScheme.Rose
                 );
             }
 

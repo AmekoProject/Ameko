@@ -225,22 +225,43 @@
     <data name="Config_Label_SpectrumColorScheme" xml:space="preserve">
         <value>Spectrum Color Scheme</value>
     </data>
-    <data name="Config_RadioButton_Scs_IcyPink" xml:space="preserve">
-        <value>Icy Pink</value>
+    <data name="Config_RadioButton_Scs_Rose" xml:space="preserve">
+        <value>Rose</value>
     </data>
-    <data name="Config_RadioButton_Scs_IcyBlue" xml:space="preserve">
-        <value>Icy Blue</value>
+    <data name="Config_RadioButton_Scs_Glacier" xml:space="preserve">
+        <value>Glacier</value>
     </data>
-    <data name="Config_RadioButton_Scs_IcyGreen" xml:space="preserve">
-        <value>Icy Green</value>
+    <data name="Config_RadioButton_Scs_Aurora" xml:space="preserve">
+        <value>Aurora</value>
     </data>
-    <data name="Config_RadioButton_Scs_IcyPink_ToolTip" xml:space="preserve">
-        <value>Ameko's default spectrum colors, based on Icy Blue</value>
+    <data name="Config_RadioButton_Scs_Rose_ToolTip" xml:space="preserve">
+        <value>Ameko's default spectrum colors</value>
     </data>
-    <data name="Config_RadioButton_Scs_IcyBlue_ToolTip" xml:space="preserve">
-        <value>Aegisub's default spectrum colors</value>
+    <data name="Config_RadioButton_Scs_Glacier_ToolTip" xml:space="preserve">
+        <value>Aegisub's default spectrum colors, based on Icy Blue</value>
     </data>
-    <data name="Config_RadioButton_Scs_IcyGreen_ToolTip" xml:space="preserve">
-        <value>A green option based on Icy Blue for nature lovers</value>
+    <data name="Config_RadioButton_Scs_Aurora_ToolTip" xml:space="preserve">
+        <value>A green option for nature lovers</value>
+    </data>
+    <data name="Config_Label_WaveformColorScheme" xml:space="preserve">
+        <value>Waveform Color Scheme</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Melon" xml:space="preserve">
+        <value>Melon</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Melon_ToolTip" xml:space="preserve">
+        <value>Ameko's default waveform color</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Sakura" xml:space="preserve">
+        <value>Sakura</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Sakura_ToolTIp" xml:space="preserve">
+        <value>A pink option for pink lovers</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Yuzu" xml:space="preserve">
+        <value>Yuzu</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Yuzu_ToolTIp" xml:space="preserve">
+        <value>A yellow-gold option</value>
     </data>
 </root>

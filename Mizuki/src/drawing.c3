@@ -287,10 +287,10 @@ fn ColorRamp select_ramp(SpectrumColorScheme scheme) @local
 {
 	switch (scheme)
 	{
-		case ICY_PINK:  return RAMP_ICY_PINK;
-		case ICY_BLUE:  return RAMP_ICY_BLUE;
-		case ICY_GREEN: return RAMP_ICY_GREEN;
-		default:        return RAMP_ICY_PINK;
+		case ROSE:    return RAMP_ROSE;
+		case GLACIER: return RAMP_GLACIER;
+		case AURORA:  return RAMP_AURORA;
+		default:      return RAMP_ROSE;
 	}
 }
 
@@ -304,8 +304,8 @@ struct ColorRamp @local
 	double lightness_gamma; // below 1 lifts the midtones
 }
 
-<* Ameko's default spectrum colors, based on Icy Blue *>
-const ColorRamp RAMP_ICY_PINK @local = {
+<* Ameko's default spectrum colors *>
+const ColorRamp RAMP_ROSE @local = {
 	.hue_start = 191.0,
 	.hue_end = 234.0,
 	.saturation_start = 127.0,
@@ -314,8 +314,8 @@ const ColorRamp RAMP_ICY_PINK @local = {
 	.lightness_gamma = 0.8,
 };
 
-<* Aegisub's default spectrum colors *>
-const ColorRamp RAMP_ICY_BLUE @local = {
+<* Aegisub's default spectrum colors, based on Icy Blue *>
+const ColorRamp RAMP_GLACIER @local = {
 	.hue_start = 191.0,
 	.hue_end = 63.0,
 	.saturation_start = 127.0,
@@ -324,8 +324,8 @@ const ColorRamp RAMP_ICY_BLUE @local = {
 	.lightness_gamma = 1.0,
 };
 
-<* A green option based on Icy Blue for nature lovers *>
-const ColorRamp RAMP_ICY_GREEN @local = {
+<* A green option for nature lovers *>
+const ColorRamp RAMP_AURORA @local = {
 	.hue_start = 135.0,
 	.hue_end = 85.0,
 	.saturation_start = 127.0,

@@ -8,19 +8,19 @@ namespace Holo.Media;
 public enum SpectrumColorScheme
 {
     /// <summary>
-    /// Ameko's default spectrum colors, based on Icy Blue
+    /// Ameko's default spectrum colors
     /// </summary>
-    IcyPink = 0,
+    Rose = 0,
 
     /// <summary>
-    /// Aegisub's default spectrum colors
+    /// Aegisub's default spectrum colors, based on Icy Blue
     /// </summary>
-    IcyBlue = 1,
+    Glacier = 1,
 
     /// <summary>
-    /// A green option based on Icy Blue for nature lovers
+    /// A green option for nature lovers
     /// </summary>
-    IcyGreen = 2,
+    Aurora = 2,
 }
 
 /// <summary>

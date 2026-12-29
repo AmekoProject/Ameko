@@ -48,9 +48,9 @@ constset WaveformColorScheme : int
 
 constset SpectrumColorScheme : int
 {
-	ICY_PINK  = 0,
-	ICY_BLUE  = 1,
-	ICY_GREEN = 2,
+	ROSE  = 0,
+	GLACIER  = 1,
+	AURORA = 2,
 }
 
 enum Playhead
