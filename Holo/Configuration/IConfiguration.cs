@@ -136,6 +136,11 @@ public interface IConfiguration
     AudioVisualizationStyle DefaultVisualizationStyle { get; set; }
 
     /// <summary>
+    /// Color scheme to use for the spectrum visualization
+    /// </summary>
+    SpectrumColorScheme SpectrumColorScheme { get; set; }
+
+    /// <summary>
     /// List of user-added repository URLs
     /// </summary>
     ReadOnlyObservableCollection<string> RepositoryUrls { get; }

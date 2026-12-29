@@ -123,6 +123,7 @@ public struct VisualizationEventsViewParams
     public int EventBoundsLength;
     public int SelectedEventIndex;
     public int ViewStyle;
+    public int SpectrumColorScheme;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -138,4 +139,5 @@ public struct VisualizationSyllablesViewParams
     public unsafe SyllableInfo* Syllables;
     public int SyllablesLength;
     public int ViewStyle;
+    public int SpectrumColorScheme;
 }

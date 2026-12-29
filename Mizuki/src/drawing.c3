@@ -104,12 +104,12 @@ fn void Bitmap.draw_dashed_h(Bitmap* this, int y, int x1, int x2, int dash_px, i
 fn void Bitmap.draw_pixel(Bitmap* this, int x, int y, Color color)
 {
 	if (x < 0 || x >= this.width) return;
-    if (y < 0 || y >= this.height) return;
+	if (y < 0 || y >= this.height) return;
 
-    char* row_ptr = this.data + (y * this.pitch);
-    uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
+	char* row_ptr = this.data + (y * this.pitch);
+	uint* px      = (uint*)(row_ptr + x * COLOR_SIZE);
 
-    *px = (uint)color;
+	*px = (uint)color;
 }
 
 <*
@@ -122,7 +122,7 @@ fn void Bitmap.draw_pixel(Bitmap* this, int x, int y, Color color)
 *>
 fn void Bitmap.draw_text(Bitmap* this, int x, int y, String text, Color color)
 {
-	int cx = x;
+	int cx            = x;
 	StringIterator it = text.iterator();
 	while (try codepoint = it.next())
 	{
@@ -145,7 +145,7 @@ fn void Bitmap.draw_text(Bitmap* this, int x, int y, String text, Color color)
 *>
 fn void Bitmap.draw_clipped_text(Bitmap* this, int x, int y, int min_x, int max_x, String text, Color color)
 {
-	int cx = x;
+	int cx            = x;
 	StringIterator it = text.iterator();
 	while (try codepoint = it.next())
 	{
@@ -192,23 +192,18 @@ fn void Bitmap.draw_glyph(Bitmap* this, int x, int y, Glyph glyph, Color color)
 }
 
 <*
- Icy Pink color scheme: violet through magenta to a pale pink.
- Modeled on Aegisub's "Icy Blue", using the same 0-255 HSL scale
+ Calculate the output color for the given spectrum intensity
+ @param scheme : `color scheme to use`
  @param t : `intensity from 0 to 1`
  @return `ARGB color`
 *>
-fn uint icy_pink(double t)
+fn uint scheme_color(SpectrumColorScheme scheme, double t)
 {
-	const double HUE_START        = 191.0; // violet, same as Icy Blue
-	const double HUE_END          = 234.0; // pink
-	const double SATURATION_START = 127.0;
-	const double SATURATION_END   = 255.0;
-	const double LIGHTNESS_PEAK   = 235.0; // 255 is pure white
-	const double LIGHTNESS_GAMMA  = 0.8;   // below 1 lifts the midtones for dark backgrounds
+	ColorRamp ramp = select_ramp(scheme);
 
-	double h = (HUE_START + (HUE_END - HUE_START) * t) / 255.0;
-	double s = (SATURATION_START + (SATURATION_END - SATURATION_START) * t) / 255.0;
-	double l = LIGHTNESS_PEAK * math::pow(t, LIGHTNESS_GAMMA) / 255.0;
+	double h = math::lerp(ramp.hue_start, ramp.hue_end, t) / 255.0;
+	double s = math::lerp(ramp.saturation_start, ramp.saturation_end, t) / 255.0;
+	double l = ramp.lightness_peak * math::pow(t, ramp.lightness_gamma) / 255.0;
 
 	double q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
 	double p = 2.0 * l - q;
@@ -282,3 +277,59 @@ fn uint blend_over(uint src, uint dst)
 
 	return src + ((a << 24) | (r << 16) | (g << 8) | b);
 }
+
+<*
+ Select the color ramp for the given color scheme
+ @param scheme : `color scheme`
+ @return `color ramp instance`
+*>
+fn ColorRamp select_ramp(SpectrumColorScheme scheme) @local
+{
+	switch (scheme)
+	{
+		case ICY_PINK:  return RAMP_ICY_PINK;
+		case ICY_BLUE:  return RAMP_ICY_BLUE;
+		case ICY_GREEN: return RAMP_ICY_GREEN;
+		default:        return RAMP_ICY_PINK;
+	}
+}
+
+struct ColorRamp @local
+{
+	double hue_start;
+	double hue_end;
+	double saturation_start;
+	double saturation_end;
+	double lightness_peak; // 255 is pure white
+	double lightness_gamma; // below 1 lifts the midtones
+}
+
+<* Ameko's default spectrum colors, based on Icy Blue *>
+const ColorRamp RAMP_ICY_PINK @local = {
+	.hue_start = 191.0,
+	.hue_end = 234.0,
+	.saturation_start = 127.0,
+	.saturation_end = 255.0,
+	.lightness_peak = 235.0,
+	.lightness_gamma = 0.8,
+};
+
+<* Aegisub's default spectrum colors *>
+const ColorRamp RAMP_ICY_BLUE @local = {
+	.hue_start = 191.0,
+	.hue_end = 63.0,
+	.saturation_start = 127.0,
+	.saturation_end = 255.0,
+	.lightness_peak = 255.0,
+	.lightness_gamma = 1.0,
+};
+
+<* A green option based on Icy Blue for nature lovers *>
+const ColorRamp RAMP_ICY_GREEN @local = {
+	.hue_start = 135.0,
+	.hue_end = 85.0,
+	.saturation_start = 127.0,
+	.saturation_end = 255.0,
+	.lightness_peak = 235.0,
+	.lightness_gamma = 0.9,
+};

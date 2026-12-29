@@ -144,6 +144,8 @@ struct VisualizationEventsViewParams
 	CInt selected_event_idx;
 	<* Visualization style *>
 	ViewStyle style;
+	<* Spectrum color scheme *>
+	SpectrumColorScheme spectrum_scheme;
 }
 
 <* Parameters to use when rendering an syllables-view visualization *>
@@ -169,4 +171,6 @@ struct VisualizationSyllablesViewParams
 	CInt syllables_len;
 	<* Visualization style *>
 	ViewStyle style;
+	<* Spectrum color scheme *>
+	SpectrumColorScheme spectrum_scheme;
 }

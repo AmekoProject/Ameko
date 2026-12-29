@@ -23,6 +23,7 @@ public class MediaController : BindableBase
     private readonly ISourceProvider _provider;
     private readonly ILogger _logger;
     private readonly IPersistence _persistence;
+    private readonly IConfiguration _configuration;
     private readonly HighResolutionTimer _videoPlayback;
     private readonly HighResolutionTimer _audioPlayback;
 
@@ -810,7 +811,8 @@ public class MediaController : BindableBase
                     null,
                     0,
                     0,
-                    AudioVisualizationStyle.Waveform
+                    AudioVisualizationStyle.Waveform,
+                    SpectrumColorScheme.IcyPink
                 );
             }
 
@@ -1266,7 +1268,8 @@ public class MediaController : BindableBase
                             ptr,
                             _eventBounds.Length,
                             _activeEvent.Index - 1,
-                            VisualizationStyle
+                            VisualizationStyle,
+                            _configuration.SpectrumColorScheme
                         );
                     }
                     break;
@@ -1285,7 +1288,8 @@ public class MediaController : BindableBase
                             _activeEvent.End.TotalMilliseconds,
                             ptr,
                             _syllables.Length,
-                            VisualizationStyle
+                            VisualizationStyle,
+                            _configuration.SpectrumColorScheme
                         );
                     }
                     break;
@@ -1345,6 +1349,7 @@ public class MediaController : BindableBase
         _provider = provider;
         _logger = logger;
         _persistence = persistence;
+        _configuration = configuration;
 
         _videoPlayback = new HighResolutionTimer();
         _audioPlayback = new HighResolutionTimer();

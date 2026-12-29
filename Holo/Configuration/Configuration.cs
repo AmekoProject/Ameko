@@ -61,6 +61,7 @@ public class Configuration : BindableBase, IConfiguration
     private decimal _referenceFontSize;
     private PropagateFields _propagateFields;
     private AudioVisualizationStyle _defaultVisualizationStyle;
+    private SpectrumColorScheme _spectrumColorScheme;
     private readonly RangeObservableCollection<string> _repositoryUrls;
     private readonly Dictionary<string, string> _scriptMenuOverrides;
 
@@ -226,6 +227,13 @@ public class Configuration : BindableBase, IConfiguration
     }
 
     /// <inheritdoc />
+    public SpectrumColorScheme SpectrumColorScheme
+    {
+        get => _spectrumColorScheme;
+        set => SetProperty(ref _spectrumColorScheme, value);
+    }
+
+    /// <inheritdoc />
     public ReadOnlyObservableCollection<string> RepositoryUrls { get; }
 
     /// <inheritdoc />
@@ -309,6 +317,7 @@ public class Configuration : BindableBase, IConfiguration
                 ReferenceFontSize = ReferenceFontSize,
                 PropagateFields = PropagateFields,
                 DefaultVisualizationStyle = DefaultVisualizationStyle,
+                SpectrumColorScheme = SpectrumColorScheme,
                 RepositoryUrls = [.. RepositoryUrls],
                 ScriptMenuOverrides = new Dictionary<string, string>(ScriptMenuOverrides),
                 Timing = Timing,
@@ -421,6 +430,7 @@ public class Configuration : BindableBase, IConfiguration
         _referenceFontSize = model.ReferenceFontSize;
         _propagateFields = model.PropagateFields;
         _defaultVisualizationStyle = model.DefaultVisualizationStyle;
+        _spectrumColorScheme = model.SpectrumColorScheme;
         _repositoryUrls = new RangeObservableCollection<string>(model.RepositoryUrls);
         _scriptMenuOverrides = new Dictionary<string, string>(model.ScriptMenuOverrides);
         Timing = model.Timing;

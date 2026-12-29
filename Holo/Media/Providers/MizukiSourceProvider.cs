@@ -236,7 +236,8 @@ public unsafe class MizukiSourceProvider(
         long* eventBounds,
         int eventBoundsLength,
         int selectedEventIndex,
-        AudioVisualizationStyle style
+        AudioVisualizationStyle style,
+        SpectrumColorScheme spectrumColorScheme
     )
     {
         var vizParams = new VisualizationEventsViewParams
@@ -250,6 +251,7 @@ public unsafe class MizukiSourceProvider(
             EventBoundsLength = eventBoundsLength,
             SelectedEventIndex = selectedEventIndex,
             ViewStyle = (int)style,
+            SpectrumColorScheme = (int)spectrumColorScheme,
         };
         return External.GetVisualizationFrameEventsView(_context, width, height, in vizParams);
     }
@@ -267,7 +269,8 @@ public unsafe class MizukiSourceProvider(
         long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        AudioVisualizationStyle style
+        AudioVisualizationStyle style,
+        SpectrumColorScheme spectrumColorScheme
     )
     {
         var vizParams = new VisualizationSyllablesViewParams
@@ -282,6 +285,7 @@ public unsafe class MizukiSourceProvider(
             Syllables = syllables,
             SyllablesLength = syllablesLength,
             ViewStyle = (int)style,
+            SpectrumColorScheme = (int)spectrumColorScheme,
         };
         return External.GetVisualizationFrameSyllablesView(_context, width, height, in vizParams);
     }

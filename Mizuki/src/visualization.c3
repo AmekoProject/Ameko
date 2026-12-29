@@ -37,6 +37,13 @@ constset ViewStyle : int
 	SPECTRUM = 1,
 }
 
+constset SpectrumColorScheme : int
+{
+	ICY_PINK = 0,
+	ICY_BLUE = 1,
+	ICY_GREEN = 2,
+}
+
 enum Playhead
 {
 	VIDEO,
@@ -113,7 +120,7 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
 		case SPECTRUM:
 			SpectrumCache* cache = &g_ctx.visualization.cache;
-			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale);
+			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale, params.spectrum_scheme);
 	}
 
 	// Draw event bounds over the spectrum
@@ -170,7 +177,7 @@ fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSy
 			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
 		case SPECTRUM:
 			SpectrumCache* cache = &g_ctx.visualization.cache;
-			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale);
+			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale, params.spectrum_scheme);
 	}
 
 	// Draw event bounds over the spectrum
@@ -594,7 +601,7 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
  @param sample_rate : `sample rate of the audio`
  @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale) @local
+fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale, SpectrumColorScheme scheme) @local
 {
 	const double MAX_FREQ = 20000.0;
 	const double FREQ_REF = 1000.0;
@@ -640,7 +647,7 @@ fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] aud
 	{
 		double t   = (double)i / PALETTE_SIZE;
 		uint alpha = (uint)(math::min(t * ALPHA_GAIN, 1.0) * 255.0 + 0.5);
-		palette[i] = premultiply(icy_pink(t), alpha);
+		palette[i] = premultiply(scheme_color(scheme, t), alpha);
 	}
 
 	float* scratch = mem::alloc_array(float, (sz)(2 * fft_size + bins));
