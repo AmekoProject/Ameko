@@ -6,6 +6,7 @@ import std::collections;
 import mizuki::ffms;
 import mizuki::libass;
 import mizuki::buffers;
+import mizuki::visualization;
 import c;
 
 struct FfmsContext
@@ -58,11 +59,18 @@ struct BuffersContext
 	int max_texture_size;
 }
 
+
+struct VisualizationContext
+{
+	SpectrumCache cache;
+}
+
 struct GlobalContext
 {
 	FfmsContext ffms;
 	LibassContext libass;
 	BuffersContext buffers;
+	VisualizationContext visualization;
 }
 
 fn GlobalContext* create_context()
@@ -84,6 +92,7 @@ fn void destroy_context(GlobalContext* ctx)
 	buffers::free_visualization_buffers(ctx);
 
 	ctx.libass.profiler_seen_fonts.free();
+	ctx.visualization.cache.clear();
 	
 	mem::free(ctx);
 }

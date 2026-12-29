@@ -112,7 +112,8 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 		case WAVEFORM:
 			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
 		case SPECTRUM:
-			draw_spectrum(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+			SpectrumCache* cache = &g_ctx.visualization.cache;
+			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale);
 	}
 
 	// Draw event bounds over the spectrum
@@ -168,7 +169,8 @@ fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSy
 		case WAVEFORM:
 			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
 		case SPECTRUM:
-			draw_spectrum(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+			SpectrumCache* cache = &g_ctx.visualization.cache;
+			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale);
 	}
 
 	// Draw event bounds over the spectrum
@@ -592,7 +594,7 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
  @param sample_rate : `sample rate of the audio`
  @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale) @local
+fn void draw_spectrum(Bitmap* bmp, State view, SpectrumCache* cache, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale) @local
 {
 	const double MAX_FREQ = 20000.0;
 	const double FREQ_REF = 1000.0;
@@ -619,6 +621,20 @@ fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 	// The FFT is unnormalized; this matches Aegisub's scaling at every sample rate
 	double power_scale = 9.0 / math::sqrt(2.0 * fft_size) / math::sqrt((double)rate_mult);
 
+	// Initialize the cache if it isn't already
+	if (!cache.is_initialized)
+	{
+		cache.init(
+			view.effective_array_len,
+			fft_size,
+			hop,
+			bins,
+			is_stereo,
+			power_scale,
+			CACHE_MAX_BYTES
+		);
+	}
+
 	uint[PALETTE_SIZE + 1] palette = {};
 	for (int i = 0; i <= PALETTE_SIZE; i++)
 	{
@@ -632,9 +648,7 @@ fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 
 	float* fft_real = scratch;
 	float* fft_imag = scratch + fft_size;
-	float* power    = scratch + 2 * fft_size;
-
-	long previous_first = long::min;
+	float* power_scratch = scratch + 2 * fft_size;
 
 	for (int x = 0; x < bmp.width; x++)
 	{
@@ -642,8 +656,35 @@ fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 		long sample = (long)math::floor(t * sample_rate / 1000.0);
 		long first  = (sample / hop) * hop - fft_size / 2;
 
-		// Remember the previous FFT window position to eliminate useless FFT calls
-		if (first != previous_first)
+		SpectrumCacheEntry* entry = cache.get_entry(sample);
+		float* power = power_scratch;
+		bool needs_fft = true;
+
+		if (entry != null)
+		{
+			if (entry.power != null) // Cache hit
+			{
+				power = entry.power;
+       			needs_fft = false;
+			}
+			else // Cache miss
+			{
+				sz spectrum_index = (sz)sample / (sz)hop;
+        		sz macroblock_index = spectrum_index >> CACHE_BLOCK_SHIFT;
+				SpectrumCacheBlock* witness = cache.macroblocks[macroblock_index];
+				
+				sz power_bytes = float::size * (sz)bins;
+        		cache.make_room(power_bytes, witness);
+
+				entry.power = mem::alloc_array(float, bins);
+				cache.cached_bytes += power_bytes;
+
+				power = entry.power;
+			}
+		}
+
+		// Only calculate the FFT if it's not in the cache
+		if (needs_fft)
 		{
 			// No window function
 			for (int i = 0; i < fft_size; i++)
@@ -670,8 +711,6 @@ fn void draw_spectrum(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 				double im = fft_imag[k];
 				power[k] = (float)math::log10(math::sqrt(re * re + im * im) * power_scale + 1.0);
 			}
-
-			previous_first = first;
 		}
 
 		// Rows from the bottom (low frequencies) to the top

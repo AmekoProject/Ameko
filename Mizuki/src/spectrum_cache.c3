@@ -4,9 +4,11 @@ module mizuki::visualization;
 
 const int CACHE_BLOCK_SHIFT = 10;
 const int CACHE_BLOCK_SIZE  = 1 << CACHE_BLOCK_SHIFT;
+const sz CACHE_MAX_BYTES = 64 * 1024 * 1024;
 
 struct SpectrumCache
 {
+	bool is_initialized;
 	SpectrumCacheBlock** macroblocks;
 	sz block_count;
 	sz macroblock_count;
@@ -66,6 +68,7 @@ fn void SpectrumCache.init(
 	if (this.macroblock_count == 0) return;
 
 	this.macroblocks = mem::new_array(SpectrumCacheBlock*, this.macroblock_count);
+	this.is_initialized = true;
 }
 
 fn void SpectrumCache.clear(SpectrumCache* this)
@@ -97,6 +100,7 @@ fn void SpectrumCache.clear(SpectrumCache* this)
 		mem::free(this.macroblocks);
 	}
 
+	this.is_initialized = false;
 	*this = {};
 }
 

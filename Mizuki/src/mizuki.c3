@@ -95,6 +95,7 @@ fn CInt close_video(GlobalContext* g_ctx) @export
 *>
 fn CInt load_audio(GlobalContext* g_ctx, ZString file_name, ZString cache_file_name, CInt track_number) @export
 {
+	g_ctx.visualization.cache.clear();
 	@pool_init(mem, 156 * 1024)
 	{
 		if (catch ex = ffms::load_audio(g_ctx, file_name, cache_file_name, track_number))
