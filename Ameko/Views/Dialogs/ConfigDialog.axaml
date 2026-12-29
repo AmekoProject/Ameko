@@ -25,14 +25,14 @@
   <Window.Resources>
     <converters:EnumConverter x:Key="EnumConverter" />
   </Window.Resources>
-  <TabControl Margin="2">
+  <TabControl Margin="4">
     <!-- Substation Alpha -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Ssa}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Ssa}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="4"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -121,12 +121,12 @@
     </TabItem>
 
     <!-- Timing -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Timing}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Timing}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="4"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -236,12 +236,12 @@
     </TabItem>
 
     <!-- Ameko Behavior -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Behavior}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Behavior}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="4"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -383,7 +383,7 @@
           Content="{x:Static i18n:Config.Config_Label_TimingMode}"
           ToolTip.Tip="{x:Static i18n:Config.Config_Label_TimingMode_ToolTip}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="9">
+        <StackPanel Grid.Column="1" Grid.Row="9" Spacing="4">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="TimingMode"
@@ -407,12 +407,12 @@
     </TabItem>
 
     <!-- Ameko Appearance -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Appearance}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Appearance}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="4"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -504,7 +504,7 @@
           VerticalAlignment="Center"
           Content="{x:Static i18n:Config.Config_Label_DefaultVisualizationStyle}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="5" Orientation="Horizontal" Spacing="4">
+        <StackPanel Grid.Column="1" Grid.Row="5" Orientation="Horizontal" Spacing="12">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="DefaultVizStyle"
@@ -528,7 +528,7 @@
           VerticalAlignment="Center"
           Content="{x:Static i18n:Config.Config_Label_WaveformColorScheme}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="6" Orientation="Horizontal" Spacing="4">
+        <StackPanel Grid.Column="1" Grid.Row="6" Orientation="Horizontal" Spacing="12">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="WaveformColorScheme"
@@ -563,7 +563,7 @@
           VerticalAlignment="Center"
           Content="{x:Static i18n:Config.Config_Label_SpectrumColorScheme}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="7" Orientation="Horizontal" Spacing="4">
+        <StackPanel Grid.Column="1" Grid.Row="7" Orientation="Horizontal" Spacing="12">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="SpectrumColorScheme"
