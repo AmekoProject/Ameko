@@ -182,5 +182,11 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("Search_CB_MatchCase", resourceCulture);
             }
         }
+        
+        public static string Search_Error_InvalidRegex {
+            get {
+                return ResourceManager.GetString("Search_Error_InvalidRegex", resourceCulture);
+            }
+        }
     }
 }

@@ -276,5 +276,14 @@ public class StringExtensionsTests
         await Assert.That(@"+-20".ParseAssInt()).IsEqualTo(0);
     }
 
+    [Test]
+    public async Task ParseAssInt_ClampsValuesOutsideIntegerRange()
+    {
+        await Assert.That("99999999999".ParseAssInt()).IsEqualTo(int.MaxValue);
+        await Assert.That("-99999999999".ParseAssInt()).IsEqualTo(int.MinValue);
+        await Assert.That("1e400".ParseAssInt()).IsEqualTo(int.MaxValue);
+        await Assert.That("-1e400".ParseAssInt()).IsEqualTo(int.MinValue);
+    }
+
     #endregion Integer
 }

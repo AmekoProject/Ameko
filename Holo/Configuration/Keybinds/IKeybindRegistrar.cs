@@ -19,10 +19,10 @@ public interface IKeybindRegistrar
     /// </summary>
     /// <param name="keybinds">The <see cref="Keybind"/>s to register</param>
     /// <param name="save">Whether to save after adding</param>
-    bool RegisterKeybinds(IList<Keybind> keybinds, bool save);
+    bool RegisterKeybinds(IReadOnlyList<Keybind> keybinds, bool save);
 
     /// <summary>
-    /// Removes the keybind associated with the specified name
+    /// Marks the keybind associated with the specified name as deleted
     /// </summary>
     /// <param name="qualifiedName">The keybind name</param>
     bool DeregisterKeybind(string qualifiedName);

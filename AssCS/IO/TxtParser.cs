@@ -47,8 +47,8 @@ public class TxtParser(char commentDelim = '#', char actorDelim = ':') : FilePar
                 Text = data.ToString(),
                 IsComment = isComment,
                 Actor = actor,
-                Start = Time.FromSeconds(0),
-                End = Time.FromSeconds(0),
+                Start = Time.Zero,
+                End = Time.Zero,
             };
             doc.EventManager.AddLast(e);
         }

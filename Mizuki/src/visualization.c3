@@ -64,8 +64,9 @@ struct State
 *>
 fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEventsViewParams* params)
 {
-	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
 	if (!g_ctx.ffms.has_audio) return;
+	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
+	if (!math::is_finite(params.ms_per_pixel) || params.ms_per_pixel <= 0) return;
 
 	short[] audio   = g_ctx.buffers.audio_buffer;
 	bool is_stereo  = g_ctx.ffms.channel_count == 2;
@@ -87,7 +88,7 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 	mem::set(bmp.data, 0, total_bytes);
 
 	// Draw selection shading behind everything else
-	if ((params.event_bounds_len & 1) == 0 && params.selected_event_idx < (params.event_bounds_len / 2))
+	if ((params.event_bounds_len & 1) == 0 && params.selected_event_idx >= 0 && params.selected_event_idx < (params.event_bounds_len / 2))
 	{
 		draw_selection_shading(bmp, view, params.event_bounds[params.selected_event_idx * 2], params.event_bounds[params.selected_event_idx * 2 + 1]);
 	}
@@ -128,8 +129,9 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 *>
 fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSyllablesViewParams* params)
 {
-	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
 	if (!g_ctx.ffms.has_audio) return;
+	if (bmp.width < 1 || bmp.height < 1 || bmp.pitch < 1) return;
+	if (!math::is_finite(params.ms_per_pixel) || params.ms_per_pixel <= 0) return;
 
 	short[] audio   = g_ctx.buffers.audio_buffer;
 	bool is_stereo  = g_ctx.ffms.channel_count == 2;
@@ -313,7 +315,7 @@ fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes) @local
 *>
 fn void draw_event_bounds(Bitmap* bmp, State view, long* timecodes, int timecodes_len, int selected_idx) @local
 {
-	if ((timecodes_len & 1) != 0 || selected_idx >= timecodes_len / 2) return;
+	if ((timecodes_len & 1) != 0 || selected_idx < 0 || selected_idx >= timecodes_len / 2) return;
 
 	int selected_pair_idx = selected_idx * 2;
 

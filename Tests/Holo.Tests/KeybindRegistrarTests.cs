@@ -305,6 +305,51 @@ public class KeybindRegistrarTests
     }
 
     [Test]
+    public async Task Parse_RestoresDisabledState()
+    {
+        var fs = new MockFileSystem();
+        var keybind = new Keybind("ameko.test.command", "Ctrl+A", KeybindContext.Grid);
+        var firstRegistrar = new KeybindRegistrar(fs, NullLogger<KeybindRegistrar>.Instance);
+        firstRegistrar.RegisterKeybind(keybind);
+        firstRegistrar.ApplyOverride(keybind.QualifiedName, null, null, false);
+        firstRegistrar.Save();
+
+        var secondRegistrar = new KeybindRegistrar(fs, NullLogger<KeybindRegistrar>.Instance);
+        secondRegistrar.RegisterKeybind(
+            new Keybind(keybind.QualifiedName, "Ctrl+A", KeybindContext.Grid)
+        );
+        secondRegistrar.Parse();
+
+        await Assert.That(secondRegistrar.GetKeybind(keybind.QualifiedName)?.IsEnabled).IsFalse();
+        await Assert.That(secondRegistrar.GetKeybinds(KeybindContext.Grid)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Parse_PreservesDeletedKeybindUntilReset()
+    {
+        var fs = new MockFileSystem();
+        var keybind = new Keybind("ameko.test.command", "Ctrl+A", KeybindContext.Grid);
+        var firstRegistrar = new KeybindRegistrar(fs, NullLogger<KeybindRegistrar>.Instance);
+        firstRegistrar.RegisterKeybind(keybind);
+        firstRegistrar.DeregisterKeybind(keybind.QualifiedName);
+        firstRegistrar.Save();
+
+        var secondRegistrar = new KeybindRegistrar(fs, NullLogger<KeybindRegistrar>.Instance);
+        secondRegistrar.RegisterKeybind(
+            new Keybind(keybind.QualifiedName, "Ctrl+A", KeybindContext.Grid)
+        );
+        secondRegistrar.Parse();
+
+        await Assert.That(secondRegistrar.GetKeybinds()).IsEmpty();
+        await Assert.That(secondRegistrar.GetKeybind(keybind.QualifiedName)?.IsDeleted).IsTrue();
+
+        secondRegistrar.ClearOverrides();
+
+        await Assert.That(secondRegistrar.GetKeybinds()).Count().IsEqualTo(1);
+        await Assert.That(secondRegistrar.GetKeybind(keybind.QualifiedName)?.IsDeleted).IsFalse();
+    }
+
+    [Test]
     public async Task Save_NotExists()
     {
         var fs = new MockFileSystem();

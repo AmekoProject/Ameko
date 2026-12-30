@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using AssCS;
 using Avalonia.Data.Converters;
 using Avalonia.Media.Immutable;
@@ -62,7 +63,8 @@ public class GridBackgroundColorConverter(IConfiguration configuration) : IMulti
 
         var isComment = values[IsCommentIndex] is true;
         var isSelected =
-            values[SelectedEventsIndex] is IList<Event> selection && selection.Contains(@event);
+            values[SelectedEventsIndex] is IReadOnlyList<Event> selection
+            && selection.Contains(@event);
 
         // Selection and comment state take priority over timing-based states
         switch (isSelected, isComment)

@@ -2,7 +2,6 @@
 
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Unicode;
 using AssCS.Overrides;
 
 namespace Holo.Models;
@@ -33,7 +32,17 @@ public unsafe struct SyllableInfo
     public static SyllableInfo From(Syllable syl)
     {
         var info = new SyllableInfo { Duration = syl.Duration * 10 };
-        Utf8.FromUtf16(syl.InnerText, new Span<byte>(info.Text, MaxTextSize - 1), out _, out _);
+        var buffer = new Span<byte>(info.Text, MaxTextSize);
+        var written = 0;
+        foreach (var rune in syl.InnerText.EnumerateRunes())
+        {
+            if (rune.Utf8SequenceLength > MaxTextSize - 1 - written)
+                break;
+
+            written += rune.EncodeToUtf8(buffer[written..]);
+        }
+        buffer[written] = 0;
+
         return info;
     }
 }

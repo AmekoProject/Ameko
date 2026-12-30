@@ -134,7 +134,7 @@ fn void fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
 				if (dest_x < 0 || dest_x >= out.width || dest_y < 0 || dest_y >= out.height) continue;
 
 				int src_index  = y * img.stride + x;
-				int dest_index = (dest_y * out.width + dest_x) * 4;
+				int dest_index = dest_y * out.pitch + dest_x * 4;
 
 				uint src_alpha = (uint)img.bitmap[src_index];
 				uint k         = src_alpha * o / 255;

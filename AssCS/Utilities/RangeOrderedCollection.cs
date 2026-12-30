@@ -163,7 +163,7 @@ public class RangeObservableCollection<T> : ObservableCollection<T>
     }
 
     /// <summary>
-    /// Removes the first occurence of each item in the specified collection from the <see cref="ObservableCollection{T}"/>.
+    /// Removes the first occurrence of each item in the specified collection.
     /// </summary>
     /// <param name="collection">The items to remove.</param>
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> is null.</exception>
@@ -173,53 +173,61 @@ public class RangeObservableCollection<T> : ObservableCollection<T>
 
         if (Count == 0)
             return;
-        else if (collection is ICollection<T> countable)
+
+        var requestedItems = collection.ToList();
+        if (requestedItems.Count == 0)
+            return;
+
+        var itemsToRemove = requestedItems.ToHashSet(Comparer);
+        var remainingCounts = new Dictionary<object, int>(new NonNullComparer(Comparer));
+        var nullRemainingCount = 0;
+        foreach (var item in requestedItems)
         {
-            if (countable.Count == 0)
-                return;
-            else if (countable.Count == 1)
-                using (IEnumerator<T> enumerator = countable.GetEnumerator())
-                {
-                    enumerator.MoveNext();
-                    Remove(enumerator.Current);
-                    return;
-                }
+            if (item is null)
+            {
+                nullRemainingCount++;
+                continue;
+            }
+
+            object key = item;
+            remainingCounts.TryGetValue(key, out var count);
+            remainingCounts[key] = count + 1;
         }
-        else if (!collection.Any())
+
+        if (itemsToRemove.Count == 0)
             return;
 
         CheckReentrancy();
 
-        var clusters = new Dictionary<int, List<T>>();
-        var lastIndex = -1;
-        List<T>? lastCluster = null;
-        foreach (T item in collection)
-        {
-            var index = IndexOf(item);
-            if (index < 0)
-                continue;
-
-            Items.RemoveAt(index);
-
-            if (lastIndex == index && lastCluster != null)
-                lastCluster.Add(item);
-            else
-                clusters[lastIndex = index] = lastCluster = [item];
-        }
+        var items = (List<T>)Items;
+        var removedCount = items.RemoveAll(RemoveRequestedItem);
+        if (removedCount == 0)
+            return;
 
         OnEssentialPropertiesChanged();
+        OnCollectionReset();
 
-        if (Count == 0)
-            OnCollectionReset();
-        else
-            foreach (KeyValuePair<int, List<T>> cluster in clusters)
-                OnCollectionChanged(
-                    new NotifyCollectionChangedEventArgs(
-                        NotifyCollectionChangedAction.Remove,
-                        cluster.Value,
-                        cluster.Key
-                    )
-                );
+        bool RemoveRequestedItem(T item)
+        {
+            if (!itemsToRemove.Contains(item))
+                return false;
+
+            if (item is null)
+            {
+                if (nullRemainingCount == 0)
+                    return false;
+
+                nullRemainingCount--;
+                return true;
+            }
+
+            object key = item;
+            if (!remainingCounts.TryGetValue(key, out var remaining) || remaining == 0)
+                return false;
+
+            remainingCounts[key] = remaining - 1;
+            return true;
+        }
     }
 
     /// <summary>
@@ -670,6 +678,19 @@ public class RangeObservableCollection<T> : ObservableCollection<T>
             _collection._deferredEvents = null;
             foreach (var args in this)
                 _collection.OnCollectionChanged(args);
+        }
+    }
+
+    private sealed class NonNullComparer(IEqualityComparer<T> comparer) : IEqualityComparer<object>
+    {
+        public new bool Equals(object? x, object? y)
+        {
+            return x is not null && y is not null && comparer.Equals((T)x, (T)y);
+        }
+
+        public int GetHashCode(object obj)
+        {
+            return comparer.GetHashCode((T)obj);
         }
     }
 

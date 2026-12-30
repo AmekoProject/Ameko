@@ -736,4 +736,11 @@
     </ItemGroup>
     <Copy SourceFiles="@(MIZUKI)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
   </Target>
+  <Target
+    Name="AdHocSignNativeLibraries"
+    AfterTargets="Build"
+    Condition="'$(Configuration)' == 'Debug' and $([MSBuild]::IsOSPlatform('OSX'))"
+  >
+    <Exec Command="find '$(TargetDir)' -name '*.dylib' -exec codesign --force --sign - --timestamp=none {} \;" />
+  </Target>
 </Project>

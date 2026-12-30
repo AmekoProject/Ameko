@@ -188,6 +188,7 @@ public class ProfilerDialogViewModel : ViewModelBase
             catch (Exception ex)
             {
                 logger.LogError(ex, "Failed to profile subtitles!");
+                Dispatcher.UIThread.Post(() => IsProcessing = false);
             }
         });
 

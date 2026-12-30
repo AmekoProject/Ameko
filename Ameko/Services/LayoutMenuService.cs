@@ -15,7 +15,7 @@ namespace Ameko.Services;
 public class LayoutMenuService
 {
     public static List<MenuItem> GenerateMenuItemSource(
-        IList<Layout> layouts,
+        IReadOnlyList<Layout> layouts,
         ICommand selectLayoutCommand
     )
     {
@@ -40,7 +40,7 @@ public class LayoutMenuService
     }
 
     public static List<NativeMenuItem> GenerateNativeMenuItemSource(
-        IList<Layout> layouts,
+        IReadOnlyList<Layout> layouts,
         ICommand selectLayoutCommand
     )
     {

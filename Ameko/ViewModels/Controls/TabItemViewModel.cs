@@ -44,7 +44,7 @@ public partial class TabItemViewModel : ViewModelBase
         StyleEditorDialogClosedMessage?
     > ShowStyleEditorWindow { get; }
     public Interaction<Event, RxVoid> ScrollToAndSelectEvent { get; }
-    public Interaction<IList<Event>, RxVoid> SelectEvents { get; }
+    public Interaction<IReadOnlyList<Event>, RxVoid> SelectEvents { get; }
     public Interaction<RxVoid, Uri?> SaveFrameAs { get; }
     public Interaction<byte[], RxVoid> CopyFrame { get; }
 
@@ -352,7 +352,7 @@ public partial class TabItemViewModel : ViewModelBase
         ShowStyleEditorWindow =
             new Interaction<StyleEditorDialogViewModel, StyleEditorDialogClosedMessage?>();
         ScrollToAndSelectEvent = new Interaction<Event, RxVoid>();
-        SelectEvents = new Interaction<IList<Event>, RxVoid>();
+        SelectEvents = new Interaction<IReadOnlyList<Event>, RxVoid>();
         SaveFrameAs = new Interaction<RxVoid, Uri?>();
         CopyFrame = new Interaction<byte[], RxVoid>();
         #endregion

@@ -1,5 +1,6 @@
 ﻿// SPDX-License-Identifier: MPL-2.0
 
+using System.Globalization;
 using System.Text;
 
 namespace AssCS.Utilities;
@@ -16,16 +17,14 @@ public static class StringEncoder
     /// <returns>Encoded string</returns>
     public static string InlineEncode(string input)
     {
-        return string.Join(
-            "",
-            input
-                .ToCharArray()
-                .Select(c =>
-                    c <= 0x1F || c == 0x23 || c == 0x2C || c == 0x3A || c == 0x7C
-                        ? $"${c:02X}"
-                        : c.ToString()
-                )
-        );
+        var result = new StringBuilder();
+        foreach (var c in input.ToCharArray())
+        {
+            result.Append(
+                c <= 0x1F || c == 0x23 || c == 0x2C || c == 0x3A || c == 0x7C ? $"${c:02X}" : c
+            );
+        }
+        return result.ToString();
     }
 
     /// <summary>
@@ -35,20 +34,21 @@ public static class StringEncoder
     /// <returns>Decoded string</returns>
     public static string InlineDecode(string input)
     {
-        string output = "";
-        for (int i = 0; i < input.Length; i++)
+        var span = input.AsSpan();
+        var output = new StringBuilder();
+        for (var i = 0; i < span.Length; i++)
         {
-            if (input[i] != '#' || i + 2 > input.Length)
+            if (span[i] != '#' || i + 2 > span.Length)
             {
-                output += input[i];
+                output.Append(span[i]);
             }
             else
             {
-                output += (char)Convert.ToInt64(input.Substring(i + 1, 2), 16);
+                output.Append((char)byte.Parse(span[(i + 1)..(i + 3)], NumberStyles.HexNumber));
                 i += 2;
             }
         }
-        return output;
+        return output.ToString();
     }
 
     /// <summary>

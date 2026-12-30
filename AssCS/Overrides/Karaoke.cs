@@ -145,6 +145,9 @@ public class Karaoke(Event @event)
     public void Distribute()
     {
         EnsureUpToDate();
+        if (_syllables.Count == 0)
+            return;
+
         var duration = (@event.End - @event.Start).TotalCentiseconds / _syllables.Count;
         foreach (var syl in _syllables)
         {
@@ -243,11 +246,12 @@ public class Karaoke(Event @event)
             newSyl.Duration =
                 (preSyl.Duration * newSyl.InnerText.Length)
                 / (preSyl.InnerText.Length + newSyl.InnerText.Length);
+
+            if (preSyl.Duration - newSyl.Duration < 0)
+                return;
+
             preSyl.Duration -= newSyl.Duration;
         }
-
-        if (preSyl.Duration < 0)
-            return;
 
         _syllables.Insert(index + 1, newSyl);
     }

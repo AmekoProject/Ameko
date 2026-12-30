@@ -19,7 +19,7 @@ public class TimeTests
         var timeSpan = TimeSpan.FromSeconds(-1);
         var t = new Time(timeSpan);
 
-        await Assert.That(t).IsEqualTo(Time.FromSeconds(0));
+        await Assert.That(t).IsEqualTo(Time.Zero);
     }
 
     [Test]
@@ -30,7 +30,7 @@ public class TimeTests
 
         var t3 = t1 - t2;
 
-        await Assert.That(t3).IsEqualTo(Time.FromSeconds(0));
+        await Assert.That(t3).IsEqualTo(Time.Zero);
     }
 
     [Test]
@@ -56,24 +56,5 @@ public class TimeTests
         var t = Time.FromMillis(130570);
 
         await Assert.That(t.AsAss()).IsEqualTo("0:02:10.57");
-    }
-
-    [Test]
-    public async Task UpdatableText()
-    {
-        Time t = new() { UpdatableText = "0:02:10.57" };
-
-        await Assert.That(t.UpdatableText).IsEqualTo("0:02:10.57");
-    }
-
-    [Test]
-    public async Task UpdatableText_Malformed()
-    {
-        Time t = new();
-
-        await Assert
-            .That(() => t.UpdatableText = "0:02:10;57")
-            .Throws<ArgumentException>()
-            .WithMessage("Time: 0:02:10;57 is an invalid timecode.");
     }
 }

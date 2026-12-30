@@ -14,27 +14,21 @@ Ameko is an editing suite for Advanced Substation Alpha (ASS) subtitles.
 <h2 align="center">Features</h2>
 
 - **Subtitle Editing:** Create, manipulate, and style subtitles.
-- **Audio and Video Playback:** Preview your work with the integrated video player powered
+- **Audio and Video Playback:** Preview your work in the built-in player, powered
   by [FFMS2](https://github.com/FFMS/ffms2) and [libass](https://github.com/libass/libass/).
-- **Reference Files:** Load an additional subtitle file (e.g. closed captions) to use as a reference. When editing a
-  line, any lines from the reference file that overlap in time are automatically shown in a panel below the editor.
-- **Tabs:** Ameko is a tabbed editor, allowing you to easily switch between multiple open workspaces, each with their
-  own subtitle, audio, and video files.
-- **Projects:** Project files enable logical grouping and organization of subtitle files independent of the physical
-  filesystem structure. They also provide a centralized place for team-shared configuration, spellchecking, styles,
-  colors, and more.
-- **Key Names & Phrases:** Keep you and your team's terminology aligned! Projects have full-featured KNP support,
-  keeping you aware of names and terms in the file and keeping them out of the spellchecker.
-- **Profiling:** Easily benchmark your subtitles' render time and bitmap size with the built-in profiler!
-- **Integrated Git Support:** Basic Git features, like commiting, pulling, pushing, and blaming are available in the
-  sidebar.
-- **Scripting:** Ameko includes robust support for C# scripts and libraries. The integrated package manager and the vast
-  NuGet ecosystem are at your fingertips! In addition, limited support is provided for simple JavaScript-based
-  scriptlets.
-- **Powerful API**: Scripts and libraries get direct access to AssCS, allowing them to manipulate the document, its
-  events, their components (override tags, etc.), and more with ease.
-- **Integrated Script Help:** Script authors can attach a Markdown help/documentation file with their script that will
-  automatically be added to the Help window for easy reference.
+- **Reference Files:** Load a second subtitle file (e.g. closed captions) and see its overlapping lines below the editor
+  as you work.
+- **Tabs:** Switch between open workspaces, each with its own subtitle, audio, video, and reference files.
+- **Projects:** Organize subtitle files independently of your folder structure, and share configuration, styles,
+  colors, locale, spellchecking, and more with your team.
+- **Key Names & Phrases:** Keep your team's terminology consistent. Flags names and terms present in each line of the
+  subtitle and/or reference file, independent of the spellchecker.
+- **Profiling:** Benchmark your subtitles' render time and bitmap sizes, and export the results for deeper analysis.
+- **Git Integration:** Commit, pull, push, and blame from the sidebar.
+- **Scripting:** Full support for C# scripts and libraries, and limited support for simple JavaScript scriptlets and
+  on-the-fly "playground" scripts.
+- **Powerful API:** Scripts get direct access to AssCS to manipulate documents, events, override tags, and more.
+- **Integrated Script Help:** Bundle a Markdown file with your script, and it appears in the Help window.
 
 <h2 align="center">Future Prospects</h2>
 
@@ -93,8 +87,9 @@ Additionally, there are some testing guidelines:
 
 - Autonomous drive-by commits will not be accepted. A "human in the loop" is required.
 - Contributions containing AI-generated content must be disclosed.
-  - Commits must include an `Assisted-by` tag naming the tool used. Examples: `Assisted-by: Claude`, `Assisted-by: OpenAI Codex`.
-  - Commits must not use a `Co-Authored-by` tag for AI attribution. Only humans can be co-authors.
+    - Commits must include an `Assisted-by` tag naming the tool used. Examples: `Assisted-by: Claude`,
+      `Assisted-by: OpenAI Codex`.
+    - Commits must not use a `Co-Authored-by` tag for AI attribution. Only humans can be co-authors.
 - AI-generated unit tests are not permitted.
 
 <h2 align="center">Development</h2>

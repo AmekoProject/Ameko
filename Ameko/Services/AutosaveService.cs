@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.IO.Abstractions;
 using Avalonia.Threading;
+using Holo;
 using Holo.Configuration;
 using Holo.IO;
 using Holo.Providers;
@@ -60,15 +61,25 @@ public class AutosaveService
             if (wsp.IsAutosaved)
                 continue;
 
-            var fileName = $"{DateTime.Now:yyyyMMddHHmmss}-{prj.Title}-{wsp.Title}.ass";
+            var fileName = GenerateFilename(prj, wsp);
             var path = new Uri(Path.Combine(AutosaveDir, fileName));
 
             try
             {
-                _ioService.SaveSubtitle(wsp, path);
-                wsp.IsAutosaved = true;
-                saveHappened = true;
-                _logger.LogInformation("Autosaved {FileName}", fileName);
+                if (_ioService.SaveSubtitle(wsp, path))
+                {
+                    wsp.IsAutosaved = true;
+                    saveHappened = true;
+                    _logger.LogInformation("Autosaved {FileName}", fileName);
+                }
+                else
+                {
+                    _logger.LogError(
+                        "Failed to autosave {Workspace} to {Path}",
+                        wsp.Title,
+                        path.LocalPath
+                    );
+                }
             }
             catch (Exception ex)
             {
@@ -83,6 +94,18 @@ public class AutosaveService
 
         if (saveHappened)
             _messageService.Enqueue(I18N.Other.Message_AutosaveComplete, TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>
+    /// Generate a sanitized filename
+    /// </summary>
+    /// <param name="prj">Project being saved</param>
+    /// <param name="wsp">Workspace containing the project</param>
+    /// <returns>Sanitized autosave filename</returns>
+    private static string GenerateFilename(Project prj, Workspace wsp)
+    {
+        var fileName = $"{DateTime.Now:yyyyMMddHHmmss}-{prj.Title}-{wsp.Title}.ass";
+        return string.Join("_", fileName.Split(Path.GetInvalidFileNameChars()));
     }
 
     public AutosaveService(

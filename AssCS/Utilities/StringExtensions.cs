@@ -35,7 +35,11 @@ public static class StringExtensions
         /// <remarks>Positive &amp; negative decimal, hexadecimal, and exponential numbers are supported</remarks>
         public int ParseAssInt()
         {
-            return Convert.ToInt32(Math.Truncate(ParseAssDouble(str)));
+            var value = Math.Truncate(ParseAssDouble(str));
+            if (double.IsNaN(value))
+                return 0;
+
+            return (int)Math.Clamp(value, int.MinValue, int.MaxValue);
         }
 
         /// <summary>

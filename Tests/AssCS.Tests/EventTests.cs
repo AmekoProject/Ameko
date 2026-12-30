@@ -2,10 +2,9 @@
 
 namespace AssCS.Tests;
 
+[NotInParallel("ReliesOnOptions")]
 public class EventTests
 {
-    private const string ReliesOnOptions = "OptionsTest";
-
     private const string BasicEvent =
         "Dialogue: 0,0:02:10.57,0:02:13.51,Default,Heiter,0,0,0,,It's the victorious return of the heroes' party.";
     private const string TagEvent =
@@ -126,7 +125,7 @@ public class EventTests
     [Test]
     public async Task CollidesWith()
     {
-        var e1 = new Event(1) { Start = Time.FromSeconds(0), End = Time.FromSeconds(5) };
+        var e1 = new Event(1) { Start = Time.Zero, End = Time.FromSeconds(5) };
         var e2 = new Event(2) { Start = Time.FromSeconds(2.5), End = Time.FromSeconds(7.5) };
         var e3 = new Event(3) { Start = Time.FromSeconds(10), End = Time.FromSeconds(15) };
 
@@ -205,12 +204,12 @@ public class EventTests
 
     #region Cps & Line Width
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_NoTags()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -218,12 +217,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Newline()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -231,12 +230,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Random_Backslash()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = @"The quick brown fox\Njumps \over the lazy dog",
         };
@@ -244,12 +243,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Floating_Newline()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox \\N jumps over the lazy dog",
         };
@@ -257,12 +256,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Hard_Space()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\hjumps over the lazy dog",
         };
@@ -270,12 +269,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Terminating_Newline()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog\\N",
         };
@@ -283,12 +282,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Tags()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 @"The quick {\i1}brown{\i0} fox{it could be an artic fox} jumps over the lazy dog",
@@ -297,12 +296,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Kanji()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、ご覧のスポンサーの提供でお送りします。",
         };
@@ -310,19 +309,19 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(23);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Decomposed_Hangul()
     {
         var e1 = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "\u1100\u1161\u11a8", // 각
         };
 
         var e2 = new Event(2)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "\uac01", // 각
         };
@@ -330,19 +329,19 @@ public class EventTests
         await Assert.That(e1.Cps).IsEqualTo(e2.Cps);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Ffi_Ligature()
     {
         var e1 = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "ﬃ",
         };
 
         var e2 = new Event(2)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "ffi",
         };
@@ -350,12 +349,12 @@ public class EventTests
         await Assert.That(e1.Cps).IsNotEqualTo(e2.Cps);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_Multilingual()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 "He said, \"Hello world!\"\\N彼は「おはよう世界！」と言いました。\\nОн сказал: «Здравствуй, мир!»",
@@ -364,13 +363,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(51);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_WithPunctuation()
     {
         Options.CpsIncludesPunctuation = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps?! Over the lazy dog.",
         };
@@ -378,13 +377,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(38);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_NoPunctuation()
     {
         Options.CpsIncludesPunctuation = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps?! Over the lazy dog.",
         };
@@ -392,13 +391,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_WithPunctuation_Kanji()
     {
         Options.CpsIncludesPunctuation = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして。君の名前は？",
         };
@@ -406,13 +405,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(12);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_NoPunctuation_Kanji()
     {
         Options.CpsIncludesPunctuation = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして。君の名前は？",
         };
@@ -420,13 +419,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(10);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_WithWhitespace()
     {
         Options.CpsIncludesWhitespace = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -434,13 +433,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(43);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_NoWhitespace()
     {
         Options.CpsIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -448,13 +447,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(35);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_WithWhitespace_Kanji()
     {
         Options.CpsIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして　君の名前は",
         };
@@ -462,13 +461,13 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(10);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task Cps_NoWhitespace_Kanji()
     {
         Options.CpsIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "初めまして　君の名前は",
         };
@@ -476,12 +475,12 @@ public class EventTests
         await Assert.That(e.Cps).IsEqualTo(10);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_SingleLine()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox jumps over the lazy dog",
         };
@@ -489,12 +488,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(43);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_SingleLine_Tags()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 @"The quick {\i1}brown{\i0} fox{it could be an artic fox} jumps over the lazy dog",
@@ -503,12 +502,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(43);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_MultipleLines()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -516,12 +515,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(23);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
-    public async Task MaxLineWidth_MultipeLines_Tags()
+    [Test]
+    public async Task MaxLineWidth_MultipleLines_Tags()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 @"The quick {\i1}brown{\i0} fox{it could be an artic fox}\Njumps over the lazy dog",
@@ -530,12 +529,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(23);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_Kanji()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、\\nご覧のスポンサーの提供でお送りします。",
         };
@@ -543,12 +542,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(19);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_Decomposed_Hangul()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "\u1100\u1161\u11a8\\N\uac01", // 각 \n 각
         };
@@ -556,12 +555,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(1);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_Ffi_Ligature()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "ﬃ\\Nffi",
         };
@@ -569,12 +568,12 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(3);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_Multilingual()
     {
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text =
                 "He said, \"Hello world!\"\\N彼は「おはよう世界！」と言いました。\\nОн сказал: «Здравствуй, мир!»",
@@ -583,13 +582,13 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(29);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_WithWhitespace()
     {
         Options.LineWidthIncludesWhitespace = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -597,13 +596,13 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(23);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_NoWhitespace()
     {
         Options.LineWidthIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "The quick brown fox\\Njumps over the lazy dog",
         };
@@ -611,13 +610,13 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(19);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_WithWhitespace_Kanji()
     {
         Options.LineWidthIncludesWhitespace = true;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、\\nご覧のスポンサー　の提供でお送りします。",
         };
@@ -625,13 +624,13 @@ public class EventTests
         await Assert.That(e.MaxLineWidth).IsEqualTo(20);
     }
 
-    [Test, NotInParallel(ReliesOnOptions)]
+    [Test]
     public async Task MaxLineWidth_NoWhitespace_Kanji()
     {
         Options.LineWidthIncludesWhitespace = false;
         var e = new Event(1)
         {
-            Start = Time.FromSeconds(0),
+            Start = Time.Zero,
             End = Time.FromSeconds(1),
             Text = "この番組は、\\nご覧のスポンサー　の提供でお送りします。",
         };
@@ -824,4 +823,16 @@ public class EventTests
     }
 
     #endregion Diff
+
+    #region Blocks
+
+    [Test]
+    public async Task Drawing_With_Consecutive_Open_Braces_Doesnt_Loop()
+    {
+        var evt1 = new Event(1) { Text = @"{\p1}{{" };
+        var blocks = evt1.ParseBlocks();
+        await Assert.That(blocks.Count).IsEqualTo(3);
+    }
+
+    #endregion Blocks
 }

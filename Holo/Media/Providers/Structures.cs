@@ -57,8 +57,14 @@ public struct AudioFrame
 public struct TrackInfo
 {
     public int Index;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)]
     public string Codec;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)]
     public string? Language;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)]
     public string? Title;
 }
 

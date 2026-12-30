@@ -27,6 +27,11 @@ public class SearchDialogViewModel : ViewModelBase
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
+    public bool HasRegexError
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
     public ICommand FindNextCommand { get; }
 
     private string? _previousQuery;
@@ -47,6 +52,8 @@ public class SearchDialogViewModel : ViewModelBase
             var wsp = _projectProvider.Current.WorkingSpace;
             if (wsp is null)
                 return;
+
+            HasRegexError = false;
 
             // Check if this is a new query or a continuation of the previous one
             if (
@@ -90,21 +97,32 @@ public class SearchDialogViewModel : ViewModelBase
         _resultIndex = 0;
         if (UseRegex)
         {
-            _results =
-                _projectProvider
-                    .Current.WorkingSpace?.Document.EventManager.Events.Where(e =>
-                        Filter switch
-                        {
-                            SearchFilter.Text => Regex.IsMatch(e.Text, Query),
-                            SearchFilter.StrippedText => Regex.IsMatch(e.GetStrippedText(), Query),
-                            SearchFilter.Style => Regex.IsMatch(e.Style, Query),
-                            SearchFilter.Actor => Regex.IsMatch(e.Actor, Query),
-                            SearchFilter.Effect => Regex.IsMatch(e.Effect, Query),
-                            _ => false,
-                        }
-                    )
-                    .ToList()
-                ?? [];
+            try
+            {
+                _results =
+                    _projectProvider
+                        .Current.WorkingSpace?.Document.EventManager.Events.Where(e =>
+                            Filter switch
+                            {
+                                SearchFilter.Text => Regex.IsMatch(e.Text, Query),
+                                SearchFilter.StrippedText => Regex.IsMatch(
+                                    e.GetStrippedText(),
+                                    Query
+                                ),
+                                SearchFilter.Style => Regex.IsMatch(e.Style, Query),
+                                SearchFilter.Actor => Regex.IsMatch(e.Actor, Query),
+                                SearchFilter.Effect => Regex.IsMatch(e.Effect, Query),
+                                _ => false,
+                            }
+                        )
+                        .ToList()
+                    ?? [];
+            }
+            catch (Exception) // Invalid regex, etc.
+            {
+                _results = [];
+                HasRegexError = true;
+            }
         }
         else
         {

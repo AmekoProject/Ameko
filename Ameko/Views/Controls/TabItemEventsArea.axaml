@@ -51,12 +51,14 @@
       <DataGridTextColumn Header="#" Binding="{Binding Index}" CanUserResize="False" />
       <DataGridTextColumn
         Header="{x:Static i18n:Resources.EventsGrid_Header_Start}"
-        Binding="{Binding Start.UpdatableText}"
+        Binding="{Binding Start,
+                          Converter={x:Static converters:AssTimeConverter.Instance}}"
         CanUserResize="False"
       />
       <DataGridTextColumn
         Header="{x:Static i18n:Resources.EventsGrid_Header_End}"
-        Binding="{Binding End.UpdatableText}"
+        Binding="{Binding End,
+                          Converter={x:Static converters:AssTimeConverter.Instance}}"
         CanUserResize="False"
       />
       <DataGridTemplateColumn

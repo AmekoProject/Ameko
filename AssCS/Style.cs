@@ -373,7 +373,7 @@ public class Style(int id) : BindableBase
         {
             case AssVersion.V400:
                 return string.Create(
-                    CultureInfo.CurrentCulture,
+                    CultureInfo.InvariantCulture,
                     $"Style: {cleanName},{cleanFont},{_fontSize},"
                         + $"{_primaryColor.AsStyleColor()},{_secondaryColor.AsStyleColor()},{_outlineColor.AsStyleColor()},{_shadowColor.AsStyleColor()},"
                         + $"{(_isBold ? -1 : 0)},{(_isItalic ? -1 : 0)},{_borderStyle},{_borderThickness},{_shadowDistance},{_alignment},"

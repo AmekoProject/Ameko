@@ -1,6 +1,5 @@
 ﻿// SPDX-License-Identifier: MPL-2.0
 
-using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
 namespace AssCS.History;
@@ -14,8 +13,11 @@ public class HistoryManager(
     ExtradataManager extradataManager
 ) : BindableBase
 {
-    private readonly ConcurrentStack<Commit> _history = [];
-    private readonly ConcurrentStack<Commit> _future = [];
+    private const int MaxHistoryDepth = 64;
+
+    private readonly Lock _lock = new();
+    private readonly LinkedList<Commit> _history = [];
+    private readonly Stack<Commit> _future = [];
 
     /// <summary>
     /// Next commit ID
@@ -25,12 +27,26 @@ public class HistoryManager(
     /// <summary>
     /// If there is history to undo
     /// </summary>
-    public bool CanUndo => _history.Count >= 2;
+    public bool CanUndo
+    {
+        get
+        {
+            lock (_lock)
+                return _history.Count >= 2;
+        }
+    }
 
     /// <summary>
     /// If there is future to redo
     /// </summary>
-    public bool CanRedo => !_future.IsEmpty;
+    public bool CanRedo
+    {
+        get
+        {
+            lock (_lock)
+                return _future.Count > 0;
+        }
+    }
 
     /// <summary>
     /// The type of the most recent commit, used for coalescing
@@ -53,14 +69,20 @@ public class HistoryManager(
     /// <returns>ID of the commit</returns>
     public int Commit(ChangeType type, IReadOnlyList<int>? selection = null)
     {
-        var commit = CreateCommit(type, selection);
-        _history.Push(commit);
+        int id;
+        lock (_lock)
+        {
+            var commit = CreateCommit(type, selection);
+            PushHistory(commit);
 
-        LastCommitTime = DateTimeOffset.Now;
-        LastCommitType = type;
-        _future.Clear();
+            LastCommitTime = DateTimeOffset.Now;
+            LastCommitType = type;
+            _future.Clear();
+            id = commit.Id;
+        }
+
         NotifyAbilitiesChanged();
-        return commit.Id;
+        return id;
     }
 
     /// <summary>
@@ -82,33 +104,41 @@ public class HistoryManager(
         IReadOnlyList<int>? selection = null
     )
     {
-        Commit commit;
-        if (coalesce)
+        int id;
+        lock (_lock)
         {
-            if (!CanUndo || !_history.TryPeek(out var latest))
-                throw new InvalidOperationException("Cannot amend, no commits in the undo stack!");
-            if (type != ChangeType.ModifyEventText && type != ChangeType.ModifyEventMeta)
-                throw new InvalidOperationException("Cannot amend non-Modify changes!");
-            if (latest.Type != type)
-                throw new InvalidOperationException("Cannot amend to a different change type!");
-            commit = latest;
-        }
-        else
-            commit = CreateCommit(type, selection);
+            Commit commit;
+            if (coalesce)
+            {
+                if (!CanUndo || _history.Last?.Value is not { } latest)
+                    throw new InvalidOperationException(
+                        "Cannot amend, no commits in the undo stack!"
+                    );
+                if (type != ChangeType.ModifyEventText && type != ChangeType.ModifyEventMeta)
+                    throw new InvalidOperationException("Cannot amend non-Modify changes!");
+                if (latest.Type != type)
+                    throw new InvalidOperationException("Cannot amend to a different change type!");
+                commit = latest;
+            }
+            else
+                commit = CreateCommit(type, selection);
 
-        // Perform the coalescing
-        if (coalesce && commit.Events.TryGetValue(target.Id, out var modEvent))
-        {
-            modEvent.SetFields(EventField.All, target);
-        }
-        else
-            _history.Push(commit);
+            // Perform the coalescing
+            if (coalesce && commit.Events.TryGetValue(target.Id, out var modEvent))
+            {
+                modEvent.SetFields(EventField.All, target);
+            }
+            else
+                PushHistory(commit);
 
-        LastCommitTime = DateTimeOffset.Now;
-        LastCommitType = type;
-        _future.Clear();
+            LastCommitTime = DateTimeOffset.Now;
+            LastCommitType = type;
+            _future.Clear();
+            id = commit.Id;
+        }
+
         NotifyAbilitiesChanged();
-        return commit.Id;
+        return id;
     }
 
     /// <summary>
@@ -123,32 +153,40 @@ public class HistoryManager(
     /// <exception cref="InvalidOperationException">If an amend is attempted where disallowed</exception>
     public int Commit(Style target, bool coalesce = false)
     {
-        Commit commit;
-        if (coalesce)
+        int id;
+        lock (_lock)
         {
-            if (!CanUndo || !_history.TryPeek(out var latest))
-                throw new InvalidOperationException("Cannot amend, no commits in the undo stack!");
-            if (latest.Type != ChangeType.ModifyStyle)
-                throw new InvalidOperationException("Cannot amend to a different change type!");
-            commit = latest;
-        }
-        else
-            commit = CreateCommit(ChangeType.ModifyStyle, null);
+            Commit commit;
+            if (coalesce)
+            {
+                if (!CanUndo || _history.Last?.Value is not { } latest)
+                    throw new InvalidOperationException(
+                        "Cannot amend, no commits in the undo stack!"
+                    );
+                if (latest.Type != ChangeType.ModifyStyle)
+                    throw new InvalidOperationException("Cannot amend to a different change type!");
+                commit = latest;
+            }
+            else
+                commit = CreateCommit(ChangeType.ModifyStyle, null);
 
-        // Perform the coalescing
-        if (coalesce && commit.Styles.Any(s => s.Id == target.Id))
-        {
-            var modStyle = commit.Styles.First(s => s.Id == target.Id);
-            modStyle.SetFields(StyleField.All, target);
-        }
-        else
-            _history.Push(commit);
+            // Perform the coalescing
+            if (coalesce && commit.Styles.Any(s => s.Id == target.Id))
+            {
+                var modStyle = commit.Styles.First(s => s.Id == target.Id);
+                modStyle.SetFields(StyleField.All, target);
+            }
+            else
+                PushHistory(commit);
 
-        LastCommitTime = DateTimeOffset.Now;
-        LastCommitType = ChangeType.ModifyStyle;
-        _future.Clear();
+            LastCommitTime = DateTimeOffset.Now;
+            LastCommitType = ChangeType.ModifyStyle;
+            _future.Clear();
+            id = commit.Id;
+        }
+
         NotifyAbilitiesChanged();
-        return commit.Id;
+        return id;
     }
 
     /// <summary>
@@ -164,23 +202,28 @@ public class HistoryManager(
         [NotNullWhen(true)] out Commit? undone
     )
     {
-        if (!CanUndo || !_history.TryPop(out undone))
+        lock (_lock)
         {
-            applied = null;
-            undone = null;
-            return false;
+            if (!CanUndo)
+            {
+                applied = null;
+                undone = null;
+                return false;
+            }
+
+            undone = _history.Last!.Value;
+            _history.RemoveLast();
+            _future.Push(undone);
+            applied = _history.Last!.Value;
+
+            eventManager.RestoreState(applied);
+            styleManager.RestoreState(applied);
+            extradataManager.RestoreState(applied);
+
+            LastCommitTime = DateTimeOffset.Now;
+            LastCommitType = ChangeType.TimeMachine;
         }
 
-        _future.Push(undone);
-        if (!_history.TryPeek(out applied))
-            throw new InvalidOperationException("Undo failed, no commits in the undo stack!");
-
-        eventManager.RestoreState(applied);
-        styleManager.RestoreState(applied);
-        extradataManager.RestoreState(applied);
-
-        LastCommitTime = DateTimeOffset.Now;
-        LastCommitType = ChangeType.TimeMachine;
         NotifyAbilitiesChanged();
         return true;
     }
@@ -193,20 +236,24 @@ public class HistoryManager(
     /// <returns><see langword="true"/> on success</returns>
     public bool Redo([NotNullWhen(true)] out Commit? commit)
     {
-        if (!CanRedo || !_future.TryPop(out commit))
+        lock (_lock)
         {
-            commit = null;
-            return false;
+            if (!CanRedo || !_future.TryPop(out commit))
+            {
+                commit = null;
+                return false;
+            }
+
+            PushHistory(commit);
+
+            eventManager.RestoreState(commit);
+            styleManager.RestoreState(commit);
+            extradataManager.RestoreState(commit);
+
+            LastCommitTime = DateTimeOffset.Now;
+            LastCommitType = ChangeType.TimeMachine;
         }
 
-        _history.Push(commit);
-
-        eventManager.RestoreState(commit);
-        styleManager.RestoreState(commit);
-        extradataManager.RestoreState(commit);
-
-        LastCommitTime = DateTimeOffset.Now;
-        LastCommitType = ChangeType.TimeMachine;
         NotifyAbilitiesChanged();
         return true;
     }
@@ -218,11 +265,14 @@ public class HistoryManager(
     /// <exception cref="InvalidOperationException">If the stack is empty</exception>
     public Commit PeekHistory()
     {
-        if (_history.IsEmpty || !_history.TryPeek(out var commit))
-            throw new InvalidOperationException(
-                "Cannot peek history, no commits in the undo stack!"
-            );
-        return commit;
+        lock (_lock)
+        {
+            if (_history.Last?.Value is not { } commit)
+                throw new InvalidOperationException(
+                    "Cannot peek history, no commits in the undo stack!"
+                );
+            return commit;
+        }
     }
 
     /// <summary>
@@ -232,11 +282,26 @@ public class HistoryManager(
     /// <exception cref="InvalidOperationException">If the stack is empty</exception>
     public Commit PeekFuture()
     {
-        if (_future.IsEmpty || !_future.TryPeek(out var commit))
-            throw new InvalidOperationException(
-                "Cannot peek future, no commits in the redo stack!"
-            );
-        return commit;
+        lock (_lock)
+        {
+            if (!_future.TryPeek(out var commit))
+                throw new InvalidOperationException(
+                    "Cannot peek future, no commits in the redo stack!"
+                );
+            return commit;
+        }
+    }
+
+    /// <summary>
+    /// Add a commit to the history, dropping the oldest ones
+    /// beyond <see cref="MaxHistoryDepth"/>
+    /// </summary>
+    /// <param name="commit">Commit to add</param>
+    private void PushHistory(Commit commit)
+    {
+        _history.AddLast(commit);
+        while (_history.Count > MaxHistoryDepth)
+            _history.RemoveFirst();
     }
 
     /// <summary>

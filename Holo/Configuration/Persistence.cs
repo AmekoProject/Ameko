@@ -290,7 +290,7 @@ public class Persistence : BindableBase, IPersistence
         _useColorRing = model.UseColorRing;
         _visualizationScaleX = model.VisualizationScaleX;
         _visualizationScaleY = model.VisualizationScaleY;
-        _playgroundJs = model.PlaygroundJs;
+        _playgroundJs = StringEncoder.Base64Decode(model.PlaygroundJs);
         _windowWidth = model.WindowWidth;
         _windowHeight = model.WindowHeight;
         _windowState = model.WindowState;

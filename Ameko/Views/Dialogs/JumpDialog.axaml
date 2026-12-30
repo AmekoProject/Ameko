@@ -9,6 +9,7 @@
   d:DesignWidth="200"
   d:DesignHeight="150"
   xmlns:c="clr-namespace:Ameko.Views.Controls"
+  xmlns:converters="clr-namespace:Ameko.Converters"
   xmlns:i18n="clr-namespace:Ameko.I18N"
   xmlns:vm="clr-namespace:Ameko.ViewModels.Dialogs"
   x:Class="Ameko.Views.Dialogs.JumpDialog"
@@ -64,7 +65,8 @@
       Margin="2"
       AcceptsReturn="False"
       AcceptsTab="False"
-      Text="{Binding Time.UpdatableText}"
+      Text="{Binding Time,
+                     Converter={x:Static converters:AssTimeConverter.Instance}}"
       IsEnabled="{Binding VideoLoaded}"
     />
     <c:NumberTextBox
