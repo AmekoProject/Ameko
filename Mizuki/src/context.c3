@@ -6,6 +6,7 @@ import std::collections;
 import mizuki::ffms;
 import mizuki::libass;
 import mizuki::buffers;
+import mizuki::preview;
 import mizuki::visualization;
 import c;
 
@@ -73,6 +74,16 @@ struct GlobalContext
 	VisualizationContext visualization;
 }
 
+struct PreviewContext
+{
+	c::libass::Library* library;
+	c::libass::Renderer* renderer;
+	c::libass::SubtitleTrack* track;
+	int frame_width;
+	int frame_height;
+	Bitmap* frame;
+}
+
 fn GlobalContext* create_context()
 {
 	GlobalContext* ctx = mem::new(GlobalContext);
@@ -95,4 +106,27 @@ fn void destroy_context(GlobalContext* ctx)
 	ctx.visualization.cache.clear();
 	
 	mem::free(ctx);
+	ctx = null;
+}
+
+fn PreviewContext* create_preview_context(int frame_width, int frame_height)
+{
+	PreviewContext* ctx = mem::new(PreviewContext);
+	preview::initialize(ctx);
+	preview::configure_renderer(ctx, frame_width, frame_height);	
+	ctx.frame = buffers::allocate_bitmap(frame_width, frame_height);
+	ctx.frame_width = frame_width;
+	ctx.frame_height = frame_height;
+	return ctx;
+}
+
+fn void destroy_preview_context(PreviewContext* ctx)
+{
+	if (!ctx) return;
+
+	buffers::free_bitmap(ctx.frame);
+	preview::deinitialize(ctx);
+
+	mem::free(ctx);
+	ctx = null;
 }
