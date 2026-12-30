@@ -398,5 +398,17 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("StyleEditor_CheckBox_Relative", resourceCulture);
             }
         }
+        
+        public static string StyleEditor_Header_Preview {
+            get {
+                return ResourceManager.GetString("StyleEditor_Header_Preview", resourceCulture);
+            }
+        }
+        
+        public static string StyleEditor_Label_PreviewText {
+            get {
+                return ResourceManager.GetString("StyleEditor_Label_PreviewText", resourceCulture);
+            }
+        }
     }
 }

@@ -195,4 +195,10 @@
     <data name="StyleEditor_CheckBox_Relative" xml:space="preserve">
         <value>Relative</value>
     </data>
+    <data name="StyleEditor_Header_Preview" xml:space="preserve">
+        <value>Preview</value>
+    </data>
+    <data name="StyleEditor_Label_PreviewText" xml:space="preserve">
+        <value>Preview Text</value>
+    </data>
 </root>

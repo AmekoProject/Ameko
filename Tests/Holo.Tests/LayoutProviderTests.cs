@@ -94,6 +94,7 @@ file class MockPersistence : IPersistence
     private double _windowHeight;
     private PersistentWindowState _windowState;
     private bool _scriptWarningAcknowledged;
+    private string _styleEditorPreviewText = "9volt Ameko";
     public string LayoutName { get; set; } = "ThunderClan Camp";
     public bool UseColorRing { get; set; } = true;
 
@@ -146,6 +147,13 @@ file class MockPersistence : IPersistence
     {
         get => _scriptWarningAcknowledged;
         set => _scriptWarningAcknowledged = value;
+    }
+
+    /// <inheritdoc />
+    public string StyleEditorPreviewText
+    {
+        get => _styleEditorPreviewText;
+        set => _styleEditorPreviewText = value;
     }
 
     /// <inheritdoc />

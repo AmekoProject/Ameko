@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Ameko.Messages;
 using Ameko.Utilities;
 using AssCS;
+using Holo.Configuration;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -17,6 +18,7 @@ public class StyleEditorDialogViewModel : ViewModelBase
     private readonly StyleManager _styleManager;
     private string _styleName;
 
+    private readonly IPersistence _persistence;
     public ReactiveCommand<RxVoid, StyleEditorDialogClosedMessage> SaveCommand { get; }
     public Interaction<ColorDialogViewModel, Color?> ShowColorDialog { get; }
     public ICommand EditColorCommand { get; }
@@ -51,6 +53,19 @@ public class StyleEditorDialogViewModel : ViewModelBase
     public bool IsNewStyle => string.IsNullOrEmpty(_backupStyle.Name);
 
     /// <summary>
+    /// Text to display in the preview panel
+    /// </summary>
+    public string PreviewText
+    {
+        get => _persistence.StyleEditorPreviewText;
+        set
+        {
+            _persistence.StyleEditorPreviewText = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    /// <summary>
     /// Commit a style name change
     /// </summary>
     /// <remarks>
@@ -78,25 +93,29 @@ public class StyleEditorDialogViewModel : ViewModelBase
     /// Initialize a style editor
     /// </summary>
     /// <param name="vmFactory">ViewModel factory</param>
+    /// <param name="persistence">Persistence</param>
     /// <param name="style">Style being edited</param>
     /// <param name="manager">Manager the <paramref name="style"/> belongs to</param>
     public StyleEditorDialogViewModel(
         IViewModelFactory vmFactory,
+        IPersistence persistence,
         Style style,
         StyleManager manager
     )
         // ReSharper disable once IntroduceOptionalParameters.Global
-        : this(vmFactory, style, manager, null) { }
+        : this(vmFactory, persistence, style, manager, null) { }
 
     /// <summary>
     /// Initialize a style editor
     /// </summary>
     /// <param name="vmFactory">ViewModel factory</param>
+    /// <param name="persistence">Persistence</param>
     /// <param name="style">Style being edited</param>
     /// <param name="manager">Manager the <paramref name="style"/> belongs to</param>
     /// <param name="document">Document the manager belongs to, if applicable</param>
     public StyleEditorDialogViewModel(
         IViewModelFactory vmFactory,
+        IPersistence persistence,
         Style style,
         StyleManager manager,
         Document? document
@@ -106,6 +125,7 @@ public class StyleEditorDialogViewModel : ViewModelBase
         _styleName = Style.Name;
         _backupStyle = Style.Clone();
         _styleManager = manager;
+        _persistence = persistence;
         Document = document;
 
         ShowColorDialog = new Interaction<ColorDialogViewModel, Color?>();

@@ -16,6 +16,8 @@ internal sealed class PersistenceModel
     public double WindowHeight { get; init; } = 650d;
     public PersistentWindowState WindowState { get; init; } = PersistentWindowState.Normal;
     public bool ScriptWarningAcknowledged { get; init; }
+    public string StyleEditorPreviewText { get; init; } =
+        @"Welcome to Ameko!\N0123456789\Nお前はもう死んでいる。";
     public Dictionary<int, ScaleFactor> ScalesForRes { get; init; } = [];
     public Dictionary<string, int> AudioTrackForVideo { get; init; } = [];
     public List<string> RecentDocuments { get; init; } = [];
