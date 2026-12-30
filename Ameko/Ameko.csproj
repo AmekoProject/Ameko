@@ -706,11 +706,15 @@
     <ItemGroup>
       <MIZUKI
         Condition="$([MSBuild]::IsOSPlatform('Windows'))"
-        Include="$(SolutionDir)Mizuki\zig-out\bin\*.*"
+        Include="$(SolutionDir)Mizuki\build\*.dll"
       />
       <MIZUKI
-        Condition="$([MSBuild]::IsOSPlatform('OSX')) or $([MSBuild]::IsOSPlatform('Linux'))"
-        Include="$(SolutionDir)Mizuki\zig-out\lib\*.*"
+        Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+        Include="$(SolutionDir)Mizuki\build\*.dylib"
+      />
+      <MIZUKI
+        Condition="$([MSBuild]::IsOSPlatform('Linux'))"
+        Include="$(SolutionDir)Mizuki\build\*.so"
       />
     </ItemGroup>
     <Copy SourceFiles="@(MIZUKI)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
@@ -719,11 +723,15 @@
     <ItemGroup>
       <MIZUKI
         Condition="$([MSBuild]::IsOSPlatform('Windows'))"
-        Include="$(SolutionDir)Mizuki\zig-out\bin\*.*"
+        Include="$(SolutionDir)Mizuki\build\*.dll"
       />
       <MIZUKI
-        Condition="$([MSBuild]::IsOSPlatform('OSX')) or $([MSBuild]::IsOSPlatform('Linux'))"
-        Include="$(SolutionDir)Mizuki\zig-out\lib\*.*"
+        Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+        Include="$(SolutionDir)Mizuki\build\*.dylib"
+      />
+      <MIZUKI
+        Condition="$([MSBuild]::IsOSPlatform('Linux'))"
+        Include="$(SolutionDir)Mizuki\build\*.so"
       />
     </ItemGroup>
     <Copy SourceFiles="@(MIZUKI)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />

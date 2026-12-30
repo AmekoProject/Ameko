@@ -30,10 +30,16 @@ public class CommandRegistrar : ICommandRegistrar
     /// <inheritdoc />
     public bool RegisterCommand(int contextId, CommandMetadata info)
     {
-        return _contexts.TryGetValue(contextId, out var context)
-            && _metadata.TryGetValue(contextId, out var metadata)
-            && context.TryAdd(info.QualifiedName, info.Command)
-            && metadata.Add(info);
+        if (
+            !_contexts.TryGetValue(contextId, out var context)
+            || !_metadata.TryGetValue(contextId, out var metadata)
+        )
+            return false;
+
+        context[info.QualifiedName] = info.Command;
+        metadata.RemoveWhere(existing => existing.QualifiedName == info.QualifiedName);
+        metadata.Add(info);
+        return true;
     }
 
     /// <inheritdoc />

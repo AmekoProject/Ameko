@@ -2,6 +2,7 @@
 
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Unicode;
 using AssCS.Overrides;
 
 namespace Holo.Models;
@@ -20,9 +21,9 @@ public unsafe struct SyllableInfo
     /// <summary>
     /// Inner text content (Excluding tags)
     /// </summary>
-    public fixed byte Text[MaxSyllableTextBytes];
+    public fixed byte Text[MaxTextSize];
 
-    private const int MaxSyllableTextBytes = 48; // Excludes null-termination
+    private const int MaxTextSize = 48; // Includes null terminator
 
     /// <summary>
     /// Build a SyllableInfo
@@ -32,33 +33,7 @@ public unsafe struct SyllableInfo
     public static SyllableInfo From(Syllable syl)
     {
         var info = new SyllableInfo { Duration = syl.Duration * 10 };
-
-        var span = new Span<byte>(info.Text, MaxSyllableTextBytes);
-        span.Clear();
-
-        if (Encoding.UTF8.GetByteCount(syl.InnerText) <= MaxSyllableTextBytes - 1)
-        {
-            Encoding.UTF8.GetBytes(syl.InnerText, span);
-        }
-        else
-        {
-            Encoding.UTF8.GetBytes(TruncateUtf8(syl.InnerText, MaxSyllableTextBytes - 1), span);
-        }
-
+        Utf8.FromUtf16(syl.InnerText, new Span<byte>(info.Text, MaxTextSize - 1), out _, out _);
         return info;
-    }
-
-    private static string TruncateUtf8(string text, int maxBytes)
-    {
-        var byteCount = 0;
-        var charIndex = 0;
-        foreach (var rune in text.EnumerateRunes())
-        {
-            if (byteCount + rune.Utf8SequenceLength > maxBytes)
-                break;
-            byteCount += rune.Utf8SequenceLength;
-            charIndex += rune.Utf16SequenceLength;
-        }
-        return text[..charIndex];
     }
 }

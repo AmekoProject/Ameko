@@ -88,7 +88,7 @@ public unsafe class MizukiSourceProvider(
             return -1;
         }
 
-        External.SetLoggerCallback(LogDelegate);
+        External.SetLogCallback(LogDelegate);
         var result = External.Initialize();
 
         if (result == 0) // OK
@@ -176,32 +176,32 @@ public unsafe class MizukiSourceProvider(
     /// <inheritdoc />
     public int SetSubtitles(string data, string? codePage)
     {
-        var bytes = Encoding.UTF8.GetBytes(data);
-        return External.SetSubtitles(_context, bytes, bytes.Length, codePage);
+        // var bytes = Encoding.UTF8.GetBytes(data);
+        return External.SetSubtitles(_context, data, data.Length, codePage);
     }
 
     /// <inheritdoc />
     public int AllocateBuffers(int numBuffers, int maxCacheSize)
     {
-        return External.AllocateBuffers(_context, numBuffers, maxCacheSize);
+        return External.InitVideoBuffers(_context, numBuffers, maxCacheSize);
     }
 
     /// <inheritdoc />
     public int AllocateAudioBuffer()
     {
-        return External.AllocateAudioBuffer(_context);
+        return External.InitAudioBuffer(_context);
     }
 
     /// <inheritdoc />
     public int FreeBuffers()
     {
-        return External.FreeBuffers(_context);
+        return External.FreeVideoBuffers(_context) == External.FreeAudioBuffer(_context) ? 0 : -1;
     }
 
     /// <inheritdoc />
-    public FrameGroup* GetFrame(int frameNumber, long timestamp, bool raw)
+    public FrameGroup* GetFrame(int frameNumber, long timestamp)
     {
-        return External.GetFrame(_context, frameNumber, timestamp, raw ? 1 : 0);
+        return External.GetFrame(_context, frameNumber, timestamp);
     }
 
     /// <inheritdoc />
@@ -227,66 +227,62 @@ public unsafe class MizukiSourceProvider(
     public Bitmap* GetVisualizationFrameEventsView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
         long* eventBounds,
         int eventBoundsLength,
-        int selectedEventIndex
+        int selectedEventIndex,
+        AudioVisualizationStyle style
     )
     {
-        return External.GetVisualizationFrameEventsView(
-            _context,
-            width,
-            height,
-            pixelsPerMs,
-            amplitudeScale,
-            startTime,
-            videoTime,
-            audioTime,
-            (int)style,
-            eventBounds,
-            eventBoundsLength,
-            selectedEventIndex
-        );
+        var vizParams = new VisualizationEventsViewParams
+        {
+            MsPerPixel = msPerPixel,
+            AmplitudeScale = amplitudeScale,
+            StartMs = startMs,
+            VideoPlayheadMs = videoPlayheadMs,
+            AudioPlayheadMs = audioPlayheadMs,
+            EventBounds = eventBounds,
+            EventBoundsLength = eventBoundsLength,
+            SelectedEventIndex = selectedEventIndex,
+            ViewStyle = (int)style,
+        };
+        return External.GetVisualizationFrameEventsView(_context, width, height, in vizParams);
     }
 
     /// <inheritdoc />
     public Bitmap* GetVisualizationFrameSyllablesView(
         int width,
         int height,
-        double pixelsPerMs,
+        double msPerPixel,
         double amplitudeScale,
-        long startTime,
-        long videoTime,
-        long audioTime,
-        AudioVisualizationStyle style,
-        long eventStart,
-        long eventEnd,
+        long startMs,
+        long videoPlayheadMs,
+        long audioPlayheadMs,
+        long eventStartMs,
+        long eventEndMs,
         SyllableInfo* syllables,
         int syllablesLength,
-        int selectedEventIndex
+        AudioVisualizationStyle style
     )
     {
-        return External.GetVisualizationFrameSyllablesView(
-            _context,
-            width,
-            height,
-            pixelsPerMs,
-            amplitudeScale,
-            startTime,
-            videoTime,
-            audioTime,
-            (int)style,
-            eventStart,
-            eventEnd,
-            syllables,
-            syllablesLength,
-            selectedEventIndex
-        );
+        var vizParams = new VisualizationSyllablesViewParams
+        {
+            MsPerPixel = msPerPixel,
+            AmplitudeScale = amplitudeScale,
+            StartMs = startMs,
+            VideoPlayheadMs = videoPlayheadMs,
+            AudioPlayheadMs = audioPlayheadMs,
+            EventStartMs = eventStartMs,
+            EventEndMs = eventEndMs,
+            Syllables = syllables,
+            SyllablesLength = syllablesLength,
+            ViewStyle = (int)style,
+        };
+        return External.GetVisualizationFrameSyllablesView(_context, width, height, in vizParams);
     }
 
     /// <inheritdoc />
@@ -452,16 +448,20 @@ public unsafe class MizukiSourceProvider(
 /// </summary>
 internal static unsafe partial class External
 {
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__initialize")]
     internal static partial int Initialize();
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__create_context")]
     internal static unsafe partial GlobalContext* CreateContext();
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__destroy_context")]
     internal static partial void DestroyContext(GlobalContext* context);
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__load_video",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
     internal static partial int LoadVideo(
         GlobalContext* context,
         string fileName,
@@ -470,10 +470,14 @@ internal static unsafe partial class External
         IndexingProgressCallback? progressCallback
     );
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial int LoadKeyframes(GlobalContext* context, string fileName);
+    [LibraryImport("mizuki", EntryPoint = "mizuki__close_video")]
+    internal static partial int CloseVideo(GlobalContext* context);
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__load_audio",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
     internal static partial int LoadAudio(
         GlobalContext* context,
         string fileName,
@@ -481,115 +485,108 @@ internal static unsafe partial class External
         int trackNumber
     );
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__close_audio")]
+    internal static partial int CloseAudio(GlobalContext* context);
+
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__get_audio_track_info",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
     internal static partial UnmanagedArray GetAudioTrackInfo(
         GlobalContext* context,
         string fileName
     );
 
-    [LibraryImport("mizuki")]
-    internal static partial int CloseVideo(GlobalContext* context);
-
-    [LibraryImport("mizuki")]
-    internal static partial int CloseAudio(GlobalContext* context);
-
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial int SetSubtitles(
-        GlobalContext* context,
-        byte[] data,
-        int dataLen,
-        string? codePage
-    );
-
-    [LibraryImport("mizuki")]
-    internal static partial int AllocateBuffers(
+    [LibraryImport("mizuki", EntryPoint = "mizuki__init_video_buffers")]
+    internal static partial int InitVideoBuffers(
         GlobalContext* context,
         int numBuffers,
         int maxCacheSize
     );
 
-    [LibraryImport("mizuki")]
-    internal static partial int AllocateAudioBuffer(GlobalContext* context);
+    [LibraryImport("mizuki", EntryPoint = "mizuki__free_video_buffers")]
+    internal static partial int FreeVideoBuffers(GlobalContext* context);
 
-    [LibraryImport("mizuki")]
-    internal static partial int FreeBuffers(GlobalContext* context);
+    [LibraryImport("mizuki", EntryPoint = "mizuki__init_audio_buffer")]
+    internal static partial int InitAudioBuffer(GlobalContext* context);
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__free_audio_buffer")]
+    internal static partial int FreeAudioBuffer(GlobalContext* context);
+
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__set_subtitles",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
+    internal static partial int SetSubtitles(
+        GlobalContext* context,
+        string data,
+        int dataLen,
+        string? codePage
+    );
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_frame")]
     internal static unsafe partial FrameGroup* GetFrame(
         GlobalContext* context,
         int frameNumber,
-        long timestamp,
-        int raw
+        long timestamp
     );
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_audio")]
     internal static unsafe partial AudioFrame* GetAudio(
         GlobalContext* context,
         IndexingProgressCallback? progressCallback
     );
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_visualization_frame_events_view")]
     internal static unsafe partial Bitmap* GetVisualizationFrameEventsView(
         GlobalContext* context,
         int width,
         int height,
-        double pixelsPerMs,
-        double amplitudeScale,
-        long startTime,
-        long frameTime,
-        long audioTime,
-        int style,
-        long* eventBounds,
-        int eventBoundsLength,
-        int selectedEventIndex
+        in VisualizationEventsViewParams viewParams
     );
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_visualization_frame_syllables_view")]
     internal static unsafe partial Bitmap* GetVisualizationFrameSyllablesView(
         GlobalContext* context,
         int width,
         int height,
-        double pixelsPerMs,
-        double amplitudeScale,
-        long startTime,
-        long frameTime,
-        long audioTime,
-        int style,
-        long eventStart,
-        long eventEnd,
-        SyllableInfo* syllables,
-        int syllablesLength,
-        int selectedEventIndex
+        in VisualizationSyllablesViewParams viewParams
     );
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_frame_count")]
     internal static partial int GetFrameCount(GlobalContext* context);
 
-    [LibraryImport("mizuki")]
-    internal static partial UnmanagedArray GetKeyframes(GlobalContext* context);
-
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_timecodes")]
     internal static partial UnmanagedArray GetTimecodes(GlobalContext* context);
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_midcodes")]
     internal static partial UnmanagedArray GetMidcodes(GlobalContext* context);
 
-    [LibraryImport("mizuki")]
-    internal static partial int GetChannelCount(GlobalContext* context);
-
-    [LibraryImport("mizuki")]
-    internal static partial int GetSampleRate(GlobalContext* context);
-
-    [LibraryImport("mizuki")]
-    internal static partial long GetSampleCount(GlobalContext* context);
-
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_frame_intervals")]
     internal static partial UnmanagedArray GetFrameIntervals(GlobalContext* context);
 
-    [LibraryImport("mizuki", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_keyframes")]
+    internal static partial UnmanagedArray GetKeyframes(GlobalContext* context);
 
-    [LibraryImport("mizuki")]
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_channel_count")]
+    internal static partial int GetChannelCount(GlobalContext* context);
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_sample_rate")]
+    internal static partial int GetSampleRate(GlobalContext* context);
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__get_sample_count")]
+    internal static partial long GetSampleCount(GlobalContext* context);
+
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__load_keyframes",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
+    internal static partial int LoadKeyframes(GlobalContext* context, string fileName);
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__profile_subtitles")]
     internal static partial UnmanagedArray ProfileSubtitles(
         GlobalContext* context,
         int fromFrame,
@@ -599,8 +596,15 @@ internal static unsafe partial class External
         IndexingProgressCallback? progressCallback
     );
 
-    [LibraryImport("mizuki")]
-    internal static partial void SetLoggerCallback(LogCallback callback);
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__preload_font_directory",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
+    internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__set_log_callback")]
+    internal static partial void SetLogCallback(LogCallback callback);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void LogCallback(int level, nint message);
@@ -621,7 +625,7 @@ internal struct GlobalContext;
 internal struct UnmanagedArray
 {
     public nint Pointer;
-    public nuint Length;
+    public int Length;
 }
 
 internal static class UnmanagedArrayExtensions

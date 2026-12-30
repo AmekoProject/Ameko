@@ -1,0 +1,64 @@
+{
+  // Language version of C3.
+  "langrev": "1",
+  // Warnings used for all targets.
+  "warnings": [ "no-unused" ],
+  // Directories where C3 library files may be found.
+  "dependency-search-paths": [ "lib" ],
+  // Libraries to use for all targets.
+  "dependencies": [ ],
+  // Authors, optionally with email.
+  "authors": [ "9volt <me@ninevolt.moe>" ],
+  // Version using semantic versioning.
+  "version": "0.1.0",
+  // Sources compiled for all targets.
+  "sources": [ "src/**", "include/**" ],
+  // Test sources compiled for all targets.
+  "test-sources": [ "test/**" ],
+  // C sources if the project also compiles C sources
+  // relative to the project file.
+  // "c-sources": [ "csource/**" ],
+  // Include directories for C sources relative to the project file.
+  // "c-include-dirs": [ "csource/include" ],
+  // Build location, relative to project file.
+  "build-dir": "build",
+  // Output location, relative to project file.
+  "output": "build",
+  // Architecture and OS target.
+  // You can use 'c3c --list-targets' to list all valid targets.
+  // "target": "windows-x64",
+  // Targets.
+  "targets": {
+    "linux-x64": {
+      "type": "dynamic-lib",
+      "name": "libmizuki",
+      "linked-libraries": [ "ffms2", "ass" ],
+      "x86cpu": "avx2-v1",
+      "x86vec": "avx"
+    },
+    "windows-x64": {
+      "type": "dynamic-lib",
+      "name": "mizuki",
+      "linker-search-paths": [ "../Packaging/Ameko-Native-Bin/win-x64" ],
+      "linked-libraries": [ "ffms2", "ass" ],
+      "x86cpu": "avx2-v1",
+      "x86vec": "avx"
+    },
+    "macos-aarch64": {
+      "type": "dynamic-lib",
+      "name": "libmizuki",
+      "linker-search-paths": [ "../Packaging/Ameko-Native-Bin/mac-arm64" ],
+      "linked-libraries": [ "ffms2", "ass" ],
+      "link-args": [ "-rpath", "@loader_path", "-install_name", "@rpath/libmizuki.dylib" ],
+      "macos-min-version": "15.0"
+    }
+  },
+  // Global settings.
+  // CPU name, used for optimizations in the LLVM backend.
+  "cpu": "generic",
+  // Optimization: "O0", "O1", "O2", "O3", "O4", "O5", "Os", "Oz".
+  "opt": "O0",
+  // Turn safety (contracts, runtime bounds checking, null pointer checks etc).
+  "safe": true
+  // See resources/examples/project_all_settings.json and 'c3c --list-project-properties' to see more properties.
+}

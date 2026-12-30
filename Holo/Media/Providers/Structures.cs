@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.Runtime.InteropServices;
+using Holo.Models;
+
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
 namespace Holo.Media.Providers;
@@ -79,4 +81,33 @@ public struct ProfilePoint
     public double RenderTimeMs;
     public int ImageSize;
     public int ImageCount;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct VisualizationEventsViewParams
+{
+    public double MsPerPixel;
+    public double AmplitudeScale;
+    public long StartMs;
+    public long VideoPlayheadMs;
+    public long AudioPlayheadMs;
+    public unsafe long* EventBounds;
+    public int EventBoundsLength;
+    public int SelectedEventIndex;
+    public int ViewStyle;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct VisualizationSyllablesViewParams
+{
+    public double MsPerPixel;
+    public double AmplitudeScale;
+    public long StartMs;
+    public long VideoPlayheadMs;
+    public long AudioPlayheadMs;
+    public long EventStartMs;
+    public long EventEndMs;
+    public unsafe SyllableInfo* Syllables;
+    public int SyllablesLength;
+    public int ViewStyle;
 }

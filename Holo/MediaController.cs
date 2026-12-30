@@ -325,6 +325,8 @@ public class MediaController : BindableBase
         get => _currentVideoFrame;
         set
         {
+            if (value < 0 || value >= _provider.FrameCount)
+                return;
             SetProperty(ref _currentVideoFrame, value);
             RaisePropertyChanged(nameof(CurrentTime));
             RequestFrame(value);
@@ -683,7 +685,7 @@ public class MediaController : BindableBase
                 return false;
             }
 
-            if (_provider.AllocateBuffers(64, 32) != 0)
+            if (_provider.AllocateBuffers(16, 256) != 0)
             {
                 IsLoadingFile = false;
                 return false;
@@ -691,7 +693,7 @@ public class MediaController : BindableBase
 
             unsafe
             {
-                var testFrame = _provider.GetFrame(0, 0, true);
+                var testFrame = _provider.GetFrame(0, 0);
                 if (testFrame is null)
                 {
                     // TODO: Handle error
@@ -723,7 +725,7 @@ public class MediaController : BindableBase
             // Re-fetch frame 0 with subtitles
             unsafe
             {
-                _lastFrame = _provider.GetFrame(0, 0, false);
+                _lastFrame = _provider.GetFrame(0, 0);
                 FrameReady?.Invoke();
             }
 
@@ -800,10 +802,10 @@ public class MediaController : BindableBase
                     0,
                     0,
                     -1,
-                    AudioVisualizationStyle.Waveform,
                     null,
                     0,
-                    0
+                    0,
+                    AudioVisualizationStyle.Waveform
                 );
             }
 
@@ -1229,10 +1231,10 @@ public class MediaController : BindableBase
                                 VisualizerPositionMs,
                                 videoMid,
                                 audioTime,
-                                VisualizationStyle,
                                 ptr,
                                 _eventBounds.Length,
-                                _activeEvent.Index - 1
+                                _activeEvent.Index - 1,
+                                VisualizationStyle
                             );
                         }
                         break;
@@ -1247,12 +1249,11 @@ public class MediaController : BindableBase
                                 VisualizerPositionMs,
                                 videoMid,
                                 audioTime,
-                                VisualizationStyle,
                                 _activeEvent.Start.TotalMilliseconds,
                                 _activeEvent.End.TotalMilliseconds,
                                 ptr,
                                 _syllables.Length,
-                                _activeEvent.Index - 1
+                                VisualizationStyle
                             );
                         }
                         break;
@@ -1262,7 +1263,7 @@ public class MediaController : BindableBase
 
         lock (_requestLock)
         {
-            var frame = _provider.GetFrame(frameToFetch, videoTime, false);
+            var frame = _provider.GetFrame(frameToFetch, videoTime);
 
             // Release previous _nextFrames
             if (_nextFrame is not null && _nextFrame != frame)
@@ -1323,8 +1324,7 @@ public class MediaController : BindableBase
 
         _activeEvent = new Event(-1);
 
-        var initResult = _provider.Initialize();
-        IsEnabled = initResult == 0;
+        IsEnabled = _provider.Initialize() == 0;
         if (!IsEnabled)
         {
             _logger.LogWarning("Source provider initialization failed! Disabling media playback.");
