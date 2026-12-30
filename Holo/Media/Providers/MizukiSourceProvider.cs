@@ -366,6 +366,12 @@ public unsafe class MizukiSourceProvider(
     }
 
     /// <inheritdoc />
+    public void SetMaximumTextureSize(int size)
+    {
+        External.SetMaximumTextureSize(_context, size);
+    }
+
+    /// <inheritdoc />
     public void CleanCache(uint days)
     {
         // Delete all indexes that haven't been accessed in 8 days
@@ -604,6 +610,9 @@ internal static unsafe partial class External
         StringMarshalling = StringMarshalling.Utf8
     )]
     internal static partial int PreloadFontDirectory(GlobalContext* context, string dirName);
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__set_maximum_texture_size")]
+    internal static partial void SetMaximumTextureSize(GlobalContext* context, int size);
 
     [LibraryImport("mizuki", EntryPoint = "mizuki__set_log_callback")]
     internal static partial void SetLogCallback(LogCallback callback);

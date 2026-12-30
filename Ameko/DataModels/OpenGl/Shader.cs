@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Numerics;
 using Avalonia.OpenGL;
 using Avalonia.Platform;
 using Silk.NET.OpenGLES;
@@ -13,6 +15,8 @@ public class Shader : IDisposable
     private readonly uint _handle;
     private readonly GL _gl;
     private readonly GlVersion _glVersion;
+
+    private readonly Dictionary<string, int> _uniformLocations = [];
 
     public Shader(GL gl, GlVersion version, Uri vertexPath, Uri fragmentPath)
     {
@@ -49,14 +53,9 @@ public class Shader : IDisposable
     /// </summary>
     /// <param name="name">Name of the value</param>
     /// <param name="value">Integer value</param>
-    /// <exception cref="OpenGlException">If setting fails</exception>
     public void SetUniform(string name, int value)
     {
-        var location = _gl.GetUniformLocation(_handle, name);
-        if (location == -1)
-            throw new OpenGlException($"Uniform '{name}' not found on shader.");
-
-        _gl.Uniform1(location, value);
+        _gl.Uniform1(GetUniformLocation(name), value);
     }
 
     /// <summary>
@@ -64,14 +63,20 @@ public class Shader : IDisposable
     /// </summary>
     /// <param name="name">Name of the value</param>
     /// <param name="value">Float value</param>
-    /// <exception cref="OpenGlException">If setting fails</exception>
     public void SetUniform(string name, float value)
     {
-        var location = _gl.GetUniformLocation(_handle, name);
-        if (location == -1)
-            throw new OpenGlException($"Uniform '{name}' not found on shader.");
+        _gl.Uniform1(GetUniformLocation(name), value);
+    }
 
-        _gl.Uniform1(location, value);
+    /// <summary>
+    /// Set a Vector4 value
+    /// </summary>
+    /// <param name="name">Name of the value</param>
+    /// <param name="value">Vector4 value</param>
+    /// <exception cref="OpenGlException">If setting fails</exception>
+    public void SetUniform(string name, Vector4 value)
+    {
+        _gl.Uniform4(GetUniformLocation(name), value.X, value.Y, value.Z, value.W);
     }
 
     /// <summary>
@@ -86,6 +91,26 @@ public class Shader : IDisposable
         if (location == -1)
             throw new OpenGlException($"Attrib '{name}' not found on shader.");
         return (uint)location;
+    }
+
+    /// <summary>
+    /// Get and cache the location of a uniform
+    /// </summary>
+    /// <param name="name">Name of the uniform to look up</param>
+    /// <returns>Location of the uniform</returns>
+    /// <exception cref="OpenGlException">If the lookup fails</exception>
+    private int GetUniformLocation(string name)
+    {
+        if (_uniformLocations.TryGetValue(name, out var location))
+            return location;
+
+        location = _gl.GetUniformLocation(_handle, name);
+
+        if (location == -1)
+            throw new OpenGlException($"Uniform '{name}' not found on shader.");
+
+        _uniformLocations.Add(name, location);
+        return location;
     }
 
     /// <summary>

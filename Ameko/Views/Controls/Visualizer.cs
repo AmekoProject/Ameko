@@ -78,7 +78,7 @@ public class Visualizer : OpenGlControlBase
         _shader = new Shader(
             _gl,
             gl.ContextInfo.Version,
-            new Uri("avares://Ameko/Assets/Shaders/main.vert"),
+            new Uri("avares://Ameko/Assets/Shaders/visualization.vert"),
             new Uri("avares://Ameko/Assets/Shaders/visualization.frag")
         );
 
@@ -88,7 +88,7 @@ public class Visualizer : OpenGlControlBase
         _vao.VertexAttributePointer(vertexLocation, 3, VertexAttribPointerType.Float, 5, 0); // Position
         _vao.VertexAttributePointer(texCoordLocation, 2, VertexAttribPointerType.Float, 5, 3); // Texture coords
 
-        _texture = new Texture(_gl);
+        _texture = new Texture(_gl, true);
     }
 
     protected override void OnOpenGlDeinit(GlInterface gl)

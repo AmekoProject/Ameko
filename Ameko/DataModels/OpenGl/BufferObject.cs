@@ -10,6 +10,7 @@ public class BufferObject<TDataType> : IDisposable
 {
     private readonly uint _handle;
     private readonly BufferTargetARB _bufferTarget;
+    private readonly BufferUsageARB _bufferUsage;
     private readonly GL _gl;
 
     /// <summary>
@@ -18,10 +19,17 @@ public class BufferObject<TDataType> : IDisposable
     /// <param name="gl">OpenGL instance</param>
     /// <param name="data">The buffer</param>
     /// <param name="bufferTarget">Buffer target</param>
-    public unsafe BufferObject(GL gl, Span<TDataType> data, BufferTargetARB bufferTarget)
+    /// <param name="bufferUsage">Buffer draw type</param>
+    public unsafe BufferObject(
+        GL gl,
+        Span<TDataType> data,
+        BufferTargetARB bufferTarget,
+        BufferUsageARB bufferUsage = BufferUsageARB.StaticDraw
+    )
     {
         _gl = gl;
         _bufferTarget = bufferTarget;
+        _bufferUsage = bufferUsage;
 
         GLEnum error;
         do
@@ -39,10 +47,26 @@ public class BufferObject<TDataType> : IDisposable
                 _bufferTarget,
                 (nuint)(data.Length * sizeof(TDataType)),
                 d,
-                BufferUsageARB.StaticDraw
+                _bufferUsage
             );
         }
         OpenGlException.ThrowIfError(_gl);
+    }
+
+    public unsafe void SetData(ReadOnlySpan<TDataType> data)
+    {
+        Bind();
+        OpenGlException.ThrowIfError(_gl);
+
+        fixed (void* d = data)
+        {
+            _gl.BufferData(
+                _bufferTarget,
+                (nuint)(data.Length * sizeof(TDataType)),
+                d,
+                _bufferUsage
+            );
+        }
     }
 
     /// <summary>

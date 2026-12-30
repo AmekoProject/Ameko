@@ -10,14 +10,22 @@ out vec4 outputColor;
 uniform sampler2D texture0;
 uniform sampler2D texture1;
 
+uniform int uPass;
+uniform vec4 uColor;
+
 void main()
 {
-    vec4 videoColor = texture(texture0, texCoord);
-    vec4 subsColor = texture(texture1, texCoord);
+    // Pass 0: Render the video.
+    if (uPass == 0)
+    {
+        outputColor = texture(texture0, texCoord);
+        return;
+    }
 
-    // Premultiplied alpha blending
-    vec3 blendedRGB = subsColor.rgb + videoColor.rgb * (1.0 - subsColor.a);
+    // Pass 1: Render a subtitle region.
+    float coverage = texture(texture1, texCoord).r;
 
-    // Output fully opaque
-    outputColor = vec4(blendedRGB, 1.0);
+    float alpha = coverage * uColor.a;
+
+    outputColor = vec4(uColor.rgb, alpha);
 }

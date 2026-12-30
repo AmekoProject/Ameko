@@ -9,9 +9,14 @@ in vec2 aTexCoord;
 
 out vec2 texCoord;
 
+uniform bool uFlipY;
+
 void main(void)
 {
     texCoord = aTexCoord;
-    texCoord.y = 1.0 - texCoord.y; // Flip image
+
+    if (uFlipY)
+        texCoord.y = 1.0 - texCoord.y;
+
     gl_Position = vec4(aPosition, 1.0);
 }

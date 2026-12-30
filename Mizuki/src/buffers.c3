@@ -35,7 +35,7 @@ fn void init_video_buffers(GlobalContext* g_ctx, int buffer_count, int max_cache
 	ctx.max_size = max_cache_size_mb * (long)math::pow(1024, 2);
 	for (int i = 0; i < buffer_count; i++)
 	{
-		ctx.frame_buffers.push(allocate_video_frame(width, height, pitch));
+		ctx.frame_buffers.push(allocate_video_frame(width, height, pitch, ctx.max_texture_size));
 	}
 	ctx.total_size = (long)(height * pitch * buffer_count * 2);
 }
@@ -168,7 +168,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	if (ctx.total_size < ctx.max_size)
 	{
 		FrameGroup* reference = buffers.get(0); // Clone geometry from the first buffer
-		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
+		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch, ctx.max_texture_size);
 		buffers.push_front(result);
 		ctx.total_size += (long)(result.video_frame.height * result.video_frame.pitch) * 2;
 	}
@@ -198,7 +198,7 @@ fn FrameGroup* proc_video_frame(GlobalContext* g_ctx, int frame_number, long tim
 	{
 		log::warn("Buffer pool exhausted and no free buffers!");
 		FrameGroup* reference = buffers.get(0); // Clone geometry from the first buffer
-		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch);
+		result = allocate_video_frame(reference.video_frame.width, reference.video_frame.height, reference.video_frame.pitch, ctx.max_texture_size);
 		buffers.push_front(result);
 		ctx.total_size += (long)(result.video_frame.height * result.video_frame.pitch) * 2;
 	}
@@ -280,7 +280,7 @@ fn AudioFrame*? get_audio(GlobalContext* g_ctx, ffms::ProgressCallback progress_
  @param pitch : `frame pitch`
  @return `pointer to the created frame group`
 *>
-fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
+fn FrameGroup* allocate_video_frame(int width, int height, int pitch, int max_texture_size)
 {
 	int total_bytes         = height * pitch;
 	char[] vid_pixel_buffer = mem::alloc_array(char, total_bytes);
@@ -303,16 +303,13 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 	SubtitleFrame* sub_frame = mem::new(
 		SubtitleFrame,
 		(SubtitleFrame){
-			.hash = 0,
-			.timestamp = 0,
 			.width = width,
 			.height = height,
-			.pitch = pitch,
-			.is_flipped = false,
-			.data = sub_pixel_buffer.ptr,
 			.is_valid = false,
 		}
 	);
+
+	sub_frame.atlas.init(max_texture_size, max_texture_size);
 
 	FrameGroup* group = mem::new(
 		FrameGroup,
@@ -333,8 +330,8 @@ fn FrameGroup* allocate_video_frame(int width, int height, int pitch)
 fn void free_video_frame(FrameGroup* group)
 {
 	if (group == null) return;
+	group.subtitle_frame.atlas.destroy();
 	mem::free(group.video_frame.data);
-	mem::free(group.subtitle_frame.data);
 	mem::free(group.video_frame);
 	mem::free(group.subtitle_frame);
 	mem::free(group);
@@ -439,4 +436,25 @@ fn Bitmap* get_or_create_visualization_frame(BuffersContext* ctx, int width, int
 	Bitmap* new_buffer = allocate_visualization_frame(width, height);
 	buffers.push_front(new_buffer);
 	return new_buffer;
+}
+
+<*
+ Configure the maximum allowed texture size
+ @param g_ctx : `context to use`
+ @param size : `texture size in pixels`
+*>
+fn void set_maximum_texture_size(GlobalContext* g_ctx, int size)
+{
+	BuffersContext* ctx = &g_ctx.buffers;
+
+	if (ctx.max_texture_size == size) return;
+
+	ctx.max_texture_size = size;
+
+	if (!ctx.frame_buffers.is_initialized()) return;
+	foreach (buffer : ctx.frame_buffers)
+	{
+		buffer.subtitle_frame.atlas.max_width = size;
+		buffer.subtitle_frame.atlas.max_height = size;
+	}
 }

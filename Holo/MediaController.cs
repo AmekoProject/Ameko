@@ -1154,6 +1154,15 @@ public class MediaController : BindableBase
     }
 
     /// <summary>
+    /// Set the maximum allowed texture size
+    /// </summary>
+    /// <param name="size">Size of the texture in pixels</param>
+    public void SetMaximumTextureSize(int size)
+    {
+        _provider.SetMaximumTextureSize(size);
+    }
+
+    /// <summary>
     /// Construct a <see cref="ProfileResult"/> object from a list of <see cref="ProfilePoint"/>s
     /// </summary>
     /// <param name="points">Values for each frame</param>

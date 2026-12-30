@@ -102,54 +102,19 @@ fn void clean_up(GlobalContext* g_ctx)
 fn void fetch_frame(GlobalContext* g_ctx, long timestamp, SubtitleFrame* out)
 {
 	LibassContext* ctx = &g_ctx.libass;
-	sz buffer_size     = (sz)(out.pitch * out.height);
 
 	// Set the frame's hash
 	out.hash = ctx.current_hash;
-
-	// Clear the buffer
-	mem::set(out.data, 0, buffer_size);
+	out.atlas.reset();
+	out.is_valid = true;
 
 	if (!ctx.track) return;
 
 	libass::set_frame_size(ctx.renderer, out.width, out.height);
 	libass::set_storage_size(ctx.renderer, out.width, out.height);
 
-	Image* img = libass::render_frame(ctx.renderer, ctx.track, timestamp, 0);
-
-	while (img)
-	{
-		uint o = 255 - (img.color & 0xFF); // opacity
-		uint r = img.color >> 24;
-		uint g = (img.color >> 16) & 0xFF;
-		uint b = (img.color >> 8) & 0xFF;
-
-		for (int y = 0; y < img.height; y++)
-		{
-			for (int x = 0; x < img.width; x++)
-			{
-				int dest_x = x + img.x;
-				int dest_y = y + img.y;
-
-				if (dest_x < 0 || dest_x >= out.width || dest_y < 0 || dest_y >= out.height) continue;
-
-				int src_index  = y * img.stride + x;
-				int dest_index = dest_y * out.pitch + dest_x * 4;
-
-				uint src_alpha = (uint)img.bitmap[src_index];
-				uint k         = src_alpha * o / 255;
-				uint inv       = 255 - k;
-
-				char* px = &out.data[dest_index];
-				px[0] = (char)((k * b + inv * px[0]) / 255);
-				px[1] = (char)((k * g + inv * px[1]) / 255);
-				px[2] = (char)((k * r + inv * px[2]) / 255);
-				px[3] = (char)(k + inv * px[3] / 255);
-			}
-		}
-		img = img.next;
-	}
-	out.is_valid = true;
+	Image* images = libass::render_frame(ctx.renderer, ctx.track, timestamp, 0);
+	out.atlas.pack_images(images);
 }
 
 <*

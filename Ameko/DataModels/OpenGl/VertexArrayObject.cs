@@ -29,6 +29,20 @@ public class VertexArrayObject<TVertexType, TIndexType> : IDisposable
     }
 
     /// <summary>
+    /// Instantiate a VAO without an EBO
+    /// </summary>
+    /// <param name="gl">OpenGL instance</param>
+    /// <param name="vbo">Vertex Buffer Object</param>
+    public VertexArrayObject(GL gl, BufferObject<TVertexType> vbo)
+    {
+        _gl = gl;
+        _handle = _gl.GenVertexArray();
+
+        Bind();
+        vbo.Bind();
+    }
+
+    /// <summary>
     /// Define an array of vertex attribute data
     /// </summary>
     /// <param name="index">Index of the attribute to be modified</param>

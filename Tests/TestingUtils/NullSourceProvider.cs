@@ -196,5 +196,8 @@ public unsafe class NullSourceProvider : ISourceProvider
     }
 
     /// <inheritdoc />
+    public void SetMaximumTextureSize(int size) { }
+
+    /// <inheritdoc />
     public void CleanCache(uint days) { }
 }
