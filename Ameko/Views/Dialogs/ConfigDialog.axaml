@@ -9,6 +9,7 @@
   xmlns:c="clr-namespace:Ameko.Views.Controls"
   xmlns:converters="clr-namespace:Ameko.Converters"
   xmlns:holo="clr-namespace:Holo.Models;assembly=Holo"
+  xmlns:holoMedia="clr-namespace:Holo.Media;assembly=Holo"
   xmlns:i18n="clr-namespace:Ameko.I18N"
   xmlns:vm="clr-namespace:Ameko.ViewModels.Dialogs"
   x:Class="Ameko.Views.Dialogs.ConfigDialog"
@@ -24,14 +25,14 @@
   <Window.Resources>
     <converters:EnumConverter x:Key="EnumConverter" />
   </Window.Resources>
-  <TabControl Margin="2">
+  <TabControl Margin="4">
     <!-- Substation Alpha -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Ssa}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Ssa}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="2"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -120,12 +121,12 @@
     </TabItem>
 
     <!-- Timing -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Timing}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Timing}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="2"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -235,12 +236,12 @@
     </TabItem>
 
     <!-- Ameko Behavior -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Behavior}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Behavior}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto, Auto"
         RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="2"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -382,7 +383,7 @@
           Content="{x:Static i18n:Config.Config_Label_TimingMode}"
           ToolTip.Tip="{x:Static i18n:Config.Config_Label_TimingMode_ToolTip}"
         />
-        <StackPanel Grid.Column="1" Grid.Row="9">
+        <StackPanel Grid.Column="1" Grid.Row="9" Spacing="4">
           <RadioButton
             VerticalAlignment="Center"
             GroupName="TimingMode"
@@ -406,12 +407,12 @@
     </TabItem>
 
     <!-- Ameko Appearance -->
-    <TabItem Header="{x:Static i18n:Config.Config_Header_Appearance}">
+    <TabItem Header="{x:Static i18n:Config.Config_Header_Appearance}" Padding="4">
       <Grid
         ColumnDefinitions="Auto, Auto"
-        RowDefinitions="Auto, Auto, Auto, Auto, Auto"
+        RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto"
         ColumnSpacing="10"
-        RowSpacing="2"
+        RowSpacing="6"
         Margin="2"
       >
         <Label
@@ -497,6 +498,100 @@
           HorizontalAlignment="Left"
           Value="{Binding Config.GridPadding}"
         />
+        <Label
+          Grid.Column="0"
+          Grid.Row="5"
+          VerticalAlignment="Center"
+          Content="{x:Static i18n:Config.Config_Label_DefaultVisualizationStyle}"
+        />
+        <StackPanel Grid.Column="1" Grid.Row="5" Orientation="Horizontal" Spacing="12">
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="DefaultVizStyle"
+            Content="{x:Static i18n:Config.Config_RadioButton_VizStyle_Waveform}"
+            IsChecked="{Binding Config.DefaultVisualizationStyle,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:AudioVisualizationStyle.Waveform}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="DefaultVizStyle"
+            Content="{x:Static i18n:Config.Config_RadioButton_VizStyle_Spectrum}"
+            IsChecked="{Binding Config.DefaultVisualizationStyle,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:AudioVisualizationStyle.Spectrum}}"
+          />
+        </StackPanel>
+        <Label
+          Grid.Column="0"
+          Grid.Row="6"
+          VerticalAlignment="Center"
+          Content="{x:Static i18n:Config.Config_Label_WaveformColorScheme}"
+        />
+        <StackPanel Grid.Column="1" Grid.Row="6" Orientation="Horizontal" Spacing="12">
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="WaveformColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Wcs_Melon}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Wcs_Melon_ToolTip}"
+            IsChecked="{Binding Config.WaveformColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:WaveformColorScheme.Melon}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="WaveformColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Wcs_Sakura}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Wcs_Sakura_ToolTIp}"
+            IsChecked="{Binding Config.WaveformColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:WaveformColorScheme.Sakura}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="WaveformColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Wcs_Yuzu}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Wcs_Yuzu_ToolTIp}"
+            IsChecked="{Binding Config.WaveformColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:WaveformColorScheme.Yuzu}}"
+          />
+        </StackPanel>
+        <Label
+          Grid.Column="0"
+          Grid.Row="7"
+          VerticalAlignment="Center"
+          Content="{x:Static i18n:Config.Config_Label_SpectrumColorScheme}"
+        />
+        <StackPanel Grid.Column="1" Grid.Row="7" Orientation="Horizontal" Spacing="12">
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="SpectrumColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Scs_Rose}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_Rose_ToolTip}"
+            IsChecked="{Binding Config.SpectrumColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.Rose}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="SpectrumColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Scs_Glacier}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_Glacier_ToolTip}"
+            IsChecked="{Binding Config.SpectrumColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.Glacier}}"
+          />
+          <RadioButton
+            VerticalAlignment="Center"
+            GroupName="SpectrumColorScheme"
+            Content="{x:Static i18n:Config.Config_RadioButton_Scs_Aurora}"
+            ToolTip.Tip="{x:Static i18n:Config.Config_RadioButton_Scs_Aurora_ToolTip}"
+            IsChecked="{Binding Config.SpectrumColorScheme,
+                                             Converter={StaticResource EnumConverter},
+                                             ConverterParameter={x:Static holoMedia:SpectrumColorScheme.Aurora}}"
+          />
+        </StackPanel>
       </Grid>
     </TabItem>
   </TabControl>

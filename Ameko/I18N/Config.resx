@@ -213,4 +213,55 @@
     <data name="Config_Label_SnapEndLater_ToolTip" xml:space="preserve">
         <value>Threshold to snap the end of an event to a later goal, in milliseconds</value>
     </data>
+    <data name="Config_Label_DefaultVisualizationStyle" xml:space="preserve">
+        <value>Default visualization style</value>
+    </data>
+    <data name="Config_RadioButton_VizStyle_Waveform" xml:space="preserve">
+        <value>Waveform</value>
+    </data>
+    <data name="Config_RadioButton_VizStyle_Spectrum" xml:space="preserve">
+        <value>Spectrum</value>
+    </data>
+    <data name="Config_Label_SpectrumColorScheme" xml:space="preserve">
+        <value>Spectrum Color Scheme</value>
+    </data>
+    <data name="Config_RadioButton_Scs_Rose" xml:space="preserve">
+        <value>Rose</value>
+    </data>
+    <data name="Config_RadioButton_Scs_Glacier" xml:space="preserve">
+        <value>Glacier</value>
+    </data>
+    <data name="Config_RadioButton_Scs_Aurora" xml:space="preserve">
+        <value>Aurora</value>
+    </data>
+    <data name="Config_RadioButton_Scs_Rose_ToolTip" xml:space="preserve">
+        <value>Ameko's default spectrum colors</value>
+    </data>
+    <data name="Config_RadioButton_Scs_Glacier_ToolTip" xml:space="preserve">
+        <value>Aegisub's default spectrum colors, based on Icy Blue</value>
+    </data>
+    <data name="Config_RadioButton_Scs_Aurora_ToolTip" xml:space="preserve">
+        <value>A green option for nature lovers</value>
+    </data>
+    <data name="Config_Label_WaveformColorScheme" xml:space="preserve">
+        <value>Waveform Color Scheme</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Melon" xml:space="preserve">
+        <value>Melon</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Melon_ToolTip" xml:space="preserve">
+        <value>Ameko's default waveform color</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Sakura" xml:space="preserve">
+        <value>Sakura</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Sakura_ToolTIp" xml:space="preserve">
+        <value>A pink option for pink lovers</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Yuzu" xml:space="preserve">
+        <value>Yuzu</value>
+    </data>
+    <data name="Config_RadioButton_Wcs_Yuzu_ToolTIp" xml:space="preserve">
+        <value>A yellow-gold option</value>
+    </data>
 </root>

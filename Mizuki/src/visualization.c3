@@ -10,10 +10,16 @@ import tekuplus;
 
 <* Size of a color in bytes *>
 const int COLOR_SIZE = 4;
+<* Size of the spectrum color palette *>
+const int PALETTE_SIZE = 4096;
+<* How quickly the spectrum becomes opaque; 4.0 means solid from 25% intensity *>
+const double ALPHA_GAIN = 4.0;
 
 constset Color : uint
 {
-	WAVEFORM          = 0xff3ecf8e,
+	WAVEFORM_MELON    = 0xff3ecf8e,
+	WAVEFORM_SAKURA   = 0xfff472b6,
+	WAVEFORM_YUZU     = 0xfff2cc60,
 	VIDEO_PLAYHEAD    = 0xffffffff,
 	AUDIO_PLAYHEAD    = 0xff29b6f6,
 	QTR_SECONDS       = 0xff4a4a50,
@@ -31,6 +37,20 @@ constset ViewStyle : int
 {
 	WAVEFORM = 0,
 	SPECTRUM = 1,
+}
+
+constset WaveformColorScheme : int
+{
+	MELON  = 0,
+	SAKURA = 1,
+	YUZU   = 2,
+}
+
+constset SpectrumColorScheme : int
+{
+	ROSE  = 0,
+	GLACIER  = 1,
+	AURORA = 2,
 }
 
 enum Playhead
@@ -106,9 +126,10 @@ fn void render_events_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationEvent
 	switch (params.style)
 	{
 		case WAVEFORM:
-			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale, params.waveform_scheme);
 		case SPECTRUM:
-			break;
+			SpectrumCache* cache = &g_ctx.visualization.cache;
+			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale, params.spectrum_scheme);
 	}
 
 	// Draw event bounds over the spectrum
@@ -162,9 +183,10 @@ fn void render_syllables_view(GlobalContext* g_ctx, Bitmap* bmp, VisualizationSy
 	switch (params.style)
 	{
 		case WAVEFORM:
-			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale);
+			draw_waveform(bmp, view, audio, is_stereo, sample_rate, params.amplitude_scale, params.waveform_scheme);
 		case SPECTRUM:
-			break;
+			SpectrumCache* cache = &g_ctx.visualization.cache;
+			draw_spectrum(bmp, view, cache, audio, is_stereo, sample_rate, params.amplitude_scale, params.spectrum_scheme);
 	}
 
 	// Draw event bounds over the spectrum
@@ -252,14 +274,14 @@ fn void draw_time_scale(Bitmap* bmp, State view) @local
 		int x        = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line_v(bmp, x, view.gutter_half, view.gutter_height, Color.SECONDS);
-		draw_line_v(bmp, x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
+		bmp.draw_line_v(x, view.gutter_half, view.gutter_height, Color.SECONDS);
+		bmp.draw_line_v(x, view.bmp_height - view.gutter_height, view.bmp_height - view.gutter_half, Color.SECONDS);
 
 		if (can_draw_labels)
 		{
 			String label = format_seconds(&label_buffer, (long)t);
-			int lx = center_label(x, label);
-			draw_text(bmp, lx, 0, label, Color.SECONDS);
+			int lx       = center_label(x, label);
+			bmp.draw_text(lx, 0, label, Color.SECONDS);
 		}
 	}
 
@@ -273,14 +295,14 @@ fn void draw_time_scale(Bitmap* bmp, State view) @local
 		int x        = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line_v(bmp, x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
-		draw_line_v(bmp, x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
+		bmp.draw_line_v(x, view.gutter_half, view.gutter_half + view.gutter_quarter, Color.QTR_SECONDS);
+		bmp.draw_line_v(x, view.bmp_height - view.gutter_half - view.gutter_quarter, view.bmp_height - view.gutter_half, Color.QTR_SECONDS);
 
 		if (can_draw_qlabels)
 		{
 			String label = format_qtr_seconds(&label_buffer, (long)t);
-			int lx = center_label(x, label);
-			draw_text(bmp, lx, 0, label, Color.QTR_SECONDS);
+			int lx       = center_label(x, label);
+			bmp.draw_text(lx, 0, label, Color.QTR_SECONDS);
 		}
 	}
 }
@@ -301,7 +323,7 @@ fn void draw_keyframes(Bitmap* bmp, State view, long[] timecodes) @local
 		int x      = (int)(delta / view.ms_per_pixel);
 		if (x < 0 || x > view.bmp_width) continue;
 
-		draw_line_v(bmp, x, 0, view.bmp_height, Color.KEYFRAME);
+		bmp.draw_line_v(x, 0, view.bmp_height, Color.KEYFRAME);
 	}
 }
 
@@ -351,28 +373,28 @@ fn void draw_event_bound(Bitmap* bmp, State view, long start, long end, bool is_
 	// Draw the starting post
 	if (start_x >= 0)
 	{
-		draw_line_v(bmp, start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
+		bmp.draw_line_v(start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
 	}
 	// If we can, make the post thicker
 	if (++start_x >= 0 && start_x < view.bmp_width && start_x < end_x)
 	{
-		draw_line_v(bmp, start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
+		bmp.draw_line_v(start_x, view.gutter_half, view.bmp_height - view.gutter_half, start_color);
 	}
 
 	// Draw the ending post
 	if (end_x < view.bmp_width)
 	{
-		draw_line_v(bmp, end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
+		bmp.draw_line_v(end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
 	}
 	// If we can, make the post thicker
 	if (--end_x >= 0 && end_x > start_x)
 	{
-		draw_line_v(bmp, end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
+		bmp.draw_line_v(end_x, view.gutter_half, view.bmp_height - view.gutter_half, end_color);
 	}
 
 	// Draw the border
-	draw_line_h(bmp, view.gutter_half, start_x, end_x, bord_color);
-	draw_line_h(bmp, view.bmp_height - view.gutter_half, start_x, end_x, bord_color);
+	bmp.draw_line_h(view.gutter_half, start_x, end_x, bord_color);
+	bmp.draw_line_h(view.bmp_height - view.gutter_half, start_x, end_x, bord_color);
 }
 
 <*
@@ -395,8 +417,8 @@ fn void draw_syllable_positions(Bitmap* bmp, State view, VisualizationSyllablesV
 		long delta = rolling_start_time - view.start_ms;
 		int x      = (int)(delta / view.ms_per_pixel);
 
-		draw_dashed_v(bmp, x, view.gutter_half, view.bmp_height - view.gutter_half, 6, 4, Color.KEYFRAME);
-		
+		bmp.draw_dashed_v(x, view.gutter_half, view.bmp_height - view.gutter_half, 6, 4, Color.KEYFRAME);
+
 		rolling_start_time += params.syllables[i].duration_ms;
 	}
 }
@@ -417,17 +439,17 @@ fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewPa
 	if (params.syllables_len == 1)
 	{
 		SyllableInfo syl = params.syllables[0];
-		String text = ((ZString)&syl.text).str_view();
+		String text      = ((ZString)&syl.text).str_view();
 		if (text.len == 0) return;
 
 		int event_start_x = (int)math::max(0d, ((double)(params.event_start_ms - view.start_ms) / view.ms_per_pixel) - 1);
-		int event_end_x = (int)math::min((double)view.bmp_width, ((double)(params.event_end_ms - view.start_ms) / view.ms_per_pixel) + 1);
+		int event_end_x   = (int)math::min((double)view.bmp_width, ((double)(params.event_end_ms - view.start_ms) / view.ms_per_pixel) + 1);
 		if (event_start_x >= event_end_x) return;
 
-		int x = (int)(((params.event_start_ms + ((double)(params.event_end_ms - params.event_start_ms) / 2.0)) - view.start_ms) / view.ms_per_pixel);
+		int x  = (int)(((params.event_start_ms + ((double)(params.event_end_ms - params.event_start_ms) / 2.0)) - view.start_ms) / view.ms_per_pixel);
 		int lx = center_label(math::clamp(x, 0, view.bmp_width), text);
 
-		draw_clipped_text(bmp, lx, view.gutter_height + 2, event_start_x, event_end_x, text, Color.SYL_TEXT);
+		bmp.draw_clipped_text(lx, view.gutter_height + 2, event_start_x, event_end_x, text, Color.SYL_TEXT);
 		return;
 	}
 
@@ -439,7 +461,7 @@ fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewPa
 		if (syl.duration_ms <= 0) continue;
 
 		long syl_start_time = rolling_start_time;
-		long syl_end_time = rolling_start_time + syl.duration_ms;
+		long syl_end_time   = rolling_start_time + syl.duration_ms;
 		rolling_start_time = syl_end_time;
 
 		if (syl_start_time >= params.event_end_ms || syl_start_time >= view.end_ms || syl_end_time < view.start_ms) continue;
@@ -448,13 +470,13 @@ fn void draw_syllable_text(Bitmap* bmp, State view, VisualizationSyllablesViewPa
 
 		// Visible boundaries of the syl
 		int syl_start_x = (int)math::max(0d, ((double)(syl_start_time - view.start_ms) / view.ms_per_pixel) - 1);
-		int syl_end_x = (int)math::min((double)view.bmp_width, ((double)(syl_end_time - view.start_ms) / view.ms_per_pixel) + 1);
+		int syl_end_x   = (int)math::min((double)view.bmp_width, ((double)(syl_end_time - view.start_ms) / view.ms_per_pixel) + 1);
 		if (syl_start_x >= syl_end_x) continue;
 
-		int x = (int)(((syl_start_time + ((double)(syl_end_time - syl_start_time) / 2.0)) - view.start_ms) / view.ms_per_pixel);
+		int x  = (int)(((syl_start_time + ((double)(syl_end_time - syl_start_time) / 2.0)) - view.start_ms) / view.ms_per_pixel);
 		int lx = center_label(math::max(0, x), text);
 
-		draw_clipped_text(bmp, lx, view.gutter_height + 2, syl_start_x, syl_end_x, text, Color.SYL_TEXT);
+		bmp.draw_clipped_text(lx, view.gutter_height + 2, syl_start_x, syl_end_x, text, Color.SYL_TEXT);
 	}
 }
 
@@ -473,7 +495,7 @@ fn void draw_playhead(Bitmap* bmp, State view, long ms, Playhead type) @local
 	int x      = (int)(delta / view.ms_per_pixel);
 
 	Color color = type == Playhead.VIDEO ? Color.VIDEO_PLAYHEAD : Color.AUDIO_PLAYHEAD;
-	draw_line_v(bmp, x, 0, view.bmp_height, color);
+	bmp.draw_line_v(x, 0, view.bmp_height, color);
 }
 
 <*
@@ -531,8 +553,25 @@ fn State prepare_state(Bitmap* bmp, double ms_per_pixel, long start_ms, sz effec
  @param sample_rate : `sample rate of the audio`
  @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, int sample_rate, double amplitude_scale) @local
+fn void draw_waveform(
+	Bitmap* bmp,
+	State view,
+	short[] audio,
+	bool is_stereo,
+	int sample_rate,
+	double amplitude_scale,
+	WaveformColorScheme scheme
+) @local
 {
+	Color waveform_color;
+	switch (scheme)
+	{
+		case MELON:  waveform_color = Color.WAVEFORM_MELON;
+		case SAKURA: waveform_color = Color.WAVEFORM_SAKURA;
+		case YUZU:   waveform_color = Color.WAVEFORM_YUZU;
+		default:     waveform_color = Color.WAVEFORM_MELON;
+	}
+
 	for (int x = 0; x < bmp.width; x++)
 	{
 		double t0 = (double)view.start_ms + (double)x * view.ms_per_pixel;
@@ -575,173 +614,184 @@ fn void draw_waveform(Bitmap* bmp, State view, short[] audio, bool is_stereo, in
 		int min_y    = center_y - (int)math::clamp((peak_min * amplitude_scale * mid) / 0x8000, -mid, mid);
 		int max_y    = center_y - (int)math::clamp((peak_max * amplitude_scale * mid) / 0x8000, -mid, mid);
 
-		draw_line_v(bmp, x, min_y, max_y, Color.WAVEFORM);
+		bmp.draw_line_v(x, min_y, max_y, waveform_color);
 	}
 }
 
 <*
- Draw a 1-pixel wide vertical line
+ Draw the spectrum audio visualization
  @param bmp : `bitmap to draw on`
- @param x : `x-coordinate to draw the line at`
- @param y1 : `y-coordinate to start the line at`
- @param y2 : `y-coordinate to end the line at (inclusive)`
- @param color : `color to make the line`
+ @param view : `visualization state`
+ @param audio : `audio data`
+ @param is_stereo : `if the audio is stereo`
+ @param sample_rate : `sample rate of the audio`
+ @param amplitude_scale : `vertical scale factor`
 *>
-fn void draw_line_v(Bitmap* bmp, int x, int y1, int y2, Color color) @local
+fn void draw_spectrum(
+	Bitmap* bmp,
+	State view,
+	SpectrumCache* cache,
+	short[] audio,
+	bool is_stereo,
+	int sample_rate,
+	double amplitude_scale,
+	SpectrumColorScheme scheme
+) @local
 {
-	if (x < 0 || x >= bmp.width) return;
-	if (y1 > y2) @swap(y1, y2);
-	if (y1 >= bmp.height) return;
-	if (y1 < 0) y1 = 0;
-	if (y2 >= bmp.height) y2 = bmp.height - 1;
+	const double MAX_FREQ = 20000.0;
+	const double FREQ_REF = 1000.0;
+	const double POS_FREF = 0.001; // Aegisub's default curve (linear)
 
-	for (int y = y1; y <= y2; y++)
+	// 1024-point FFT every 64 samples, doubled for sample rates above 50 kHz
+	int rate_mult = 1;
+	while (sample_rate > 50000 * rate_mult) rate_mult *= 2;
+	int fft_size = 1024 * rate_mult;
+	int hop      = 64 * rate_mult;
+	int bins     = fft_size / 2;
+
+	int max_band = (int)math::floor(bins * MAX_FREQ / (sample_rate * 0.5) + 0.5);
+	max_band = math::min(max_band, bins);
+	if (max_band < 2) return;
+
+	// Blend between the linear and logarithmic frequency curves
+	double scale_log = math::log((double)max_band, math::E);
+	double bin_fref  = math::clamp(bins * FREQ_REF / (sample_rate * 0.5), 1.0, (double)(max_band - 1));
+	double c_lin     = 1.0 + (double)(max_band - 1) * POS_FREF;
+	double c_log     = math::exp(POS_FREF * scale_log);
+	double log_ratio = math::clamp((bin_fref - c_lin) / (c_log - c_lin), 0.0, 1.0);
+
+	// The FFT is unnormalized; this matches Aegisub's scaling at every sample rate
+	double power_scale = 9.0 / math::sqrt(2.0 * fft_size) / math::sqrt((double)rate_mult);
+
+	// Initialize the cache if it isn't already
+	if (!cache.is_initialized)
 	{
-		char* row_ptr = bmp.data + (y * bmp.pitch);
-		uint* px      = (uint*)(row_ptr + x * COLOR_SIZE);
-		*px = (uint)color;
+		cache.init(view.effective_array_len, fft_size, hop, bins, is_stereo, power_scale, CACHE_MAX_BYTES);
 	}
-}
 
-<*
- Draw a 1-pixel tall horizontal line
- @param bmp : `bitmap to draw on`
- @param y : `y-coordinate to draw the line at`
- @param x1 : `x-coordinate to start the line at`
- @param x2 : `x-coordinate to end the line at (inclusive)`
- @param color : `color to make the line`
-*>
-fn void draw_line_h(Bitmap* bmp, int y, int x1, int x2, Color color) @local
-{
-	if (y < 0 || y >= bmp.height) return;
-	if (x1 > x2) @swap(x1, x2);
-	if (x1 >= bmp.width) return;
-	if (x1 < 0) x1 = 0;
-	if (x2 >= bmp.width) x2 = bmp.width - 1;
-
-	char* row_ptr = bmp.data + (y * bmp.pitch);
-	for (int x = x1; x <= x2; x++)
+	uint[PALETTE_SIZE + 1] palette = {};
+	for (int i = 0; i <= PALETTE_SIZE; i++)
 	{
-		uint* px = (uint*)(row_ptr + x * COLOR_SIZE);
-		*px = (uint)color;
+		double t   = (double)i / PALETTE_SIZE;
+		uint alpha = (uint)(math::min(t * ALPHA_GAIN, 1.0) * 255.0 + 0.5);
+		palette[i] = premultiply(scheme_color(scheme, t), alpha);
 	}
-}
 
-<*
- Draw a 1-pixel wide vertical dashed line
- @param bmp : `bitmap to draw on`
- @param x : `x-coordinate to draw the line at`
- @param y1 : `y-coordinate to start the line at`
- @param y2 : `y-coordinate to end the line at (inclusive)`
- @param dash_px : `length of the dash in pixels`
- @param gap_px : `length of the gap between dashes in pixels`
- @param color : `color to make the line`
-*>
-fn void draw_dashed_v(Bitmap* bmp, int x, int y1, int y2, int dash_px, int gap_px, Color color) @local
-{
-	if (y1 > y2) @swap(y1, y2);
-	for (int y_start = y1; y_start < y2; y_start += dash_px + gap_px)
+	float* scratch = mem::alloc_array(float, (sz)(2 * fft_size + bins));
+	defer mem::free(scratch);
+
+	float* fft_real      = scratch;
+	float* fft_imag      = scratch + fft_size;
+	float* power_scratch = scratch + 2 * fft_size;
+
+	for (int x = 0; x < bmp.width; x++)
 	{
-		int y_end = math::min(y_start + dash_px, y2);
-		draw_line_v(bmp, x, y_start, y_end, color);
-	}
-}
+		double t    = (double)view.start_ms + (double)x * view.ms_per_pixel;
+		long sample = (long)math::floor(t * sample_rate / 1000.0);
+		long first  = (sample / hop) * hop - fft_size / 2;
 
-<*
- Draw a 1-pixel tall horizontal dashed line
- @param bmp : `bitmap to draw on`
- @param y : `y-coordinate to draw the line at`
- @param x1 : `x-coordinate to start the line at`
- @param x2 : `x-coordinate to end the line at (inclusive)`
- @param dash_px : `length of the dash in pixels`
- @param gap_px : `length of the gap between dashes in pixels`
- @param color : `color to make the line`
-*>
-fn void draw_dashed_h(Bitmap* bmp, int y, int x1, int x2, int dash_px, int gap_px, Color color) @local
-{
-	if (x1 > x2) @swap(x1, x2);
-	for (int x_start = x1; x_start < x2; x_start += dash_px + gap_px)
-	{
-		int x_end = math::min(x_start + dash_px, x2);
-		draw_line_h(bmp, y, x_start, x_end, color);
-	}
-}
+		SpectrumCacheEntry* entry = cache.get_entry(sample);
+		float* power              = power_scratch;
+		bool needs_fft            = true;
 
-<*
- Draw a string
- @param bmp : `bitmap to draw on`
- @param x : `x position to start at`
- @param y : `y position`
- @param text : `text to draw`
- @param color : `color to draw the text in`
-*>
-fn void draw_text(Bitmap* bmp, int x, int y, String text, Color color) @local
-{
-	int cx = x;
-	StringIterator it = text.iterator();
-	while (try codepoint = it.next())
-	{
-		if (cx > bmp.width) break;
-		Glyph glyph = font::lookup(codepoint);
-		draw_glyph(bmp, cx, y, glyph, color);
-		cx += glyph.width + 1;
-	}
-}
-
-<*
- Draw a string clipped between minimim and maximum x values
- @param bmp : `bitmap to draw on`
- @param x : `x position to start at`
- @param y : `y position`
- @param min_x : `left bound`
- @param max_x : `right bound`
- @param text : `text to draw`
- @param color : `color to draw the text in`
-*>
-fn void draw_clipped_text(Bitmap* bmp, int x, int y, int min_x, int max_x, String text, Color color) @local
-{
-	int cx = x;
-	StringIterator it = text.iterator();
-	while (try codepoint = it.next())
-	{
-		Glyph glyph = font::lookup(codepoint);
-		if (cx + glyph.width >= max_x) return;
-
-		if (cx >= min_x) draw_glyph(bmp, cx, y, glyph, color);
-		cx += glyph.width + 1;
-	}
-}
-
-<*
- Draw a glyph
- @param bmp : `bitmap to draw on`
- @param x : `x position`
- @param y : `y position`
- @param glyph : `glyph to draw`
- @param color : `color to draw the glyph in`
- @require tekuplus::GLYPH_HEIGHT <= 16 : `font must be 16 or fewer pixels tall`
-*>
-fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color) @local
-{
-	foreach (int col, ushort bits : glyph.columns[:glyph.width])
-	{
-		int px = x + col;
-		if (px < 0) continue;
-		if (px >= bmp.width) break;
-
-		for (int row = 0; row < (int)tekuplus::GLYPH_HEIGHT; row++)
+		if (entry != null)
 		{
-			int py = y + row;
-			if (py < 0) continue;
-			if (py >= bmp.height) break;
-
-			// Column-major: bit 0 = top pixel of the column
-			ushort mask = 1 << row;
-			if ((bits & mask) != 0)
+			if (entry.power != null) // Cache hit
 			{
-				char* row_ptr = bmp.data + (py * bmp.pitch);
-				*(uint*)(row_ptr + px * COLOR_SIZE) = (uint)color;
+				power = entry.power;
+				needs_fft = false;
 			}
+			else // Cache miss
+			{
+				sz spectrum_index           = (sz)sample / (sz)hop;
+				sz macroblock_index         = spectrum_index >> CACHE_BLOCK_SHIFT;
+				SpectrumCacheBlock* witness = cache.macroblocks[macroblock_index];
+
+				sz power_bytes = float::size * (sz)bins;
+				cache.make_room(power_bytes, witness);
+
+				entry.power = mem::alloc_array(float, bins);
+				cache.cached_bytes += power_bytes;
+
+				power = entry.power;
+			}
+		}
+
+		// Only calculate the FFT if it's not in the cache
+		if (needs_fft)
+		{
+			// No window function
+			for (int i = 0; i < fft_size; i++)
+			{
+				long idx    = first + i;
+				float value = 0.0f;
+
+				if (idx >= 0 && idx < (long)view.effective_array_len)
+				{
+					sz frame = (sz)idx;
+					value = is_stereo
+						? (float)((double)((int)audio[2 * frame] + (int)audio[2 * frame + 1]) / 65536.0)
+						: (float)(audio[frame] / 32768.0);
+				}
+
+				fft_real[i] = value;
+				fft_imag[i] = 0.0f;
+			}
+
+			fft_forward(fft_size, fft_real, fft_imag);
+
+			// Calculate logarithmic power
+			for (int k = 0; k < bins; k++)
+			{
+				double re = fft_real[k];
+				double im = fft_imag[k];
+				power[k] = (float)math::log10(math::sqrt(re * re + im * im) * power_scale + 1.0);
+			}
+		}
+
+		// Rows from the bottom (low frequencies) to the top
+		double bin_prv = 1.0;
+		double bin_cur = 1.0;
+		for (int y = 0; y < view.wfv_height; y++)
+		{
+			double bin_nxt = max_band;
+			if (y + 1 < view.wfv_height)
+			{
+				double pos   = (double)(y + 1) / view.wfv_height;
+				double b_lin = 1.0 + pos * (double)(max_band - 1);
+				double b_log = math::exp(pos * scale_log);
+				bin_nxt = b_lin + log_ratio * (b_log - b_lin);
+			}
+
+			double value = 0.0;
+			if (bin_nxt - bin_prv < 2.0)
+			{
+				// Interpolate between adjacent bins
+				int bin0    = (int)math::floor(bin_cur);
+				int bin1    = math::min(bin0 + 1, bins - 1);
+				double frac = bin_cur - bin0;
+				value = power[bin0] + frac * (double)(power[bin1] - power[bin0]);
+			}
+			else
+			{
+				// Take the loudest bin in the range covered by this row
+				int lo = math::min((int)math::floor((bin_prv + bin_cur) * 0.5), bins - 2);
+				int hi = math::min((int)math::floor((bin_cur + bin_nxt) * 0.5), bins - 1);
+				for (int k = lo; k < hi; k++)
+				{
+					value = math::max(value, (double)power[k]);
+				}
+			}
+
+			int index    = (int)math::clamp(value * amplitude_scale * PALETTE_SIZE, 0.0, (double)PALETTE_SIZE);
+			int screen_y = view.gutter_height + view.wfv_height - 1 - y;
+
+			char* row_ptr = bmp.data + (screen_y * bmp.pitch);
+			uint* px      = (uint*)(row_ptr + x * COLOR_SIZE);
+			*px = blend_over(palette[index], *px);
+
+			bin_prv = bin_cur;
+			bin_cur = bin_nxt;
 		}
 	}
 }
@@ -754,10 +804,10 @@ fn void draw_glyph(Bitmap* bmp, int x, int y, Glyph glyph, Color color) @local
 *>
 fn int center_label(int x, String text) @local
 {
-	int width = 0;
-	int n = 0;
+	int width         = 0;
+	int n             = 0;
 	StringIterator it = text.iterator();
-	
+
 	while (try codepoint = it.next())
 	{
 		Glyph glyph = font::lookup(codepoint);
@@ -783,10 +833,10 @@ fn String format_seconds(char[] buffer, long total_ms) @local
 	if (total_ms == 0) return (String)io::bprintf(buffer, "0") ?? "";
 
 	long total_secs = (long)math::round(total_ms / 1000.0);
-	long hours = total_secs / 3600;
-	long minutes = (total_secs % 3600) / 60;
-	long seconds = total_secs % 60;
-	
+	long hours      = total_secs / 3600;
+	long minutes    = (total_secs % 3600) / 60;
+	long seconds    = total_secs % 60;
+
 	if (hours > 0)
 	{
 		return (String)io::bprintf(buffer, "%d:%02d:%02d", hours, minutes, seconds) ?? "";
@@ -808,4 +858,74 @@ fn String format_qtr_seconds(char[] buffer, long total_ms) @local
 	if (rem < 375.0) return (String)io::bprintf(buffer, ".25") ?? "";
 	if (rem < 625.0) return (String)io::bprintf(buffer, ".50") ?? "";
 	return (String)io::bprintf(buffer, ".75") ?? "";
+}
+
+fn void fft_forward(int n, float* real, float* imag) @local
+{
+	const double NEGATIVE_TWO_PI = -1 * math::TWO_PI;
+
+	int j = 0; // Bit-reversal permutation
+
+	for (int i = 1; i < n; i++)
+	{
+		int bit = n >> 1;
+
+		while ((j & bit) != 0)
+		{
+			j ^= bit;
+			bit >>= 1;
+		}
+
+		j ^= bit;
+
+		if (i < j)
+		{
+			@swap(real[i], real[j]);
+			@swap(imag[i], imag[j]);
+		}
+	}
+
+	// Iterative Cooley-Tukey butterflies
+	for (int block_size = 2; block_size <= n; block_size <<= 1)
+	{
+		int half_size = block_size / 2;
+		double angle  = NEGATIVE_TWO_PI / (double)block_size;
+
+		double step_real = math::cos(angle);
+		double step_imag = math::sin(angle);
+
+		for (int base = 0; base < n; base += block_size)
+		{
+			double w_real = 1.0;
+			double w_imag = 0.0;
+
+			for (int k = 0; k < half_size; k++)
+			{
+				int even = base + k;
+				int odd  = even + half_size;
+
+				float even_real = real[even];
+				float even_imag = imag[even];
+
+				float odd_real = real[odd];
+				float odd_imag = imag[odd];
+
+				double t_real = w_real * odd_real - w_imag * odd_imag;
+				double t_imag = w_real * odd_imag + w_imag * odd_real;
+
+				real[even] = (float)(even_real + t_real);
+				imag[even] = (float)(even_imag + t_imag);
+
+				real[odd] = (float)(even_real - t_real);
+				imag[odd] = (float)(even_imag - t_imag);
+
+				// Advance the twiddle factor
+				double next_w_real = w_real * step_real - w_imag * step_imag;
+				double next_w_imag = w_real * step_imag + w_imag * step_real;
+
+				w_real = next_w_real;
+				w_imag = next_w_imag;
+			}
+		}
+	}
 }

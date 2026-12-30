@@ -3,6 +3,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AssCS;
+using Holo.Media;
 using Holo.Models;
 
 namespace Holo.Configuration;
@@ -128,6 +129,21 @@ public interface IConfiguration
     /// Which fields should propagate changes from the active event to other selected events
     /// </summary>
     PropagateFields PropagateFields { get; set; }
+
+    /// <summary>
+    /// Audio visualization style to use for new tabs
+    /// </summary>
+    AudioVisualizationStyle DefaultVisualizationStyle { get; set; }
+
+    /// <summary>
+    /// Color scheme to use for the waveform visualization
+    /// </summary>
+    WaveformColorScheme WaveformColorScheme { get; set; }
+
+    /// <summary>
+    /// Color scheme to use for the spectrum visualization
+    /// </summary>
+    SpectrumColorScheme SpectrumColorScheme { get; set; }
 
     /// <summary>
     /// List of user-added repository URLs

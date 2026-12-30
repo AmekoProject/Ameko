@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using AssCS;
 using AssCS.IO;
@@ -15,7 +16,7 @@ namespace Holo;
 /// <summary>
 /// Encapsulates media and playback control
 /// </summary>
-public class MediaController : BindableBase
+public sealed class MediaController : BindableBase, IDisposable
 {
     // ReSharper disable once InconsistentNaming
     private static readonly AssWriter _assWriter = new(new ConsumerInfo("", "", ""));
@@ -23,6 +24,7 @@ public class MediaController : BindableBase
     private readonly ISourceProvider _provider;
     private readonly ILogger _logger;
     private readonly IPersistence _persistence;
+    private readonly IConfiguration _configuration;
     private readonly HighResolutionTimer _videoPlayback;
     private readonly HighResolutionTimer _audioPlayback;
 
@@ -168,7 +170,7 @@ public class MediaController : BindableBase
             if (IsVideoLoaded)
                 RequestFrame(CurrentFrame);
         }
-    } = AudioVisualizationStyle.Waveform;
+    }
 
     /// <summary>
     /// Visualization type
@@ -810,7 +812,9 @@ public class MediaController : BindableBase
                     null,
                     0,
                     0,
-                    AudioVisualizationStyle.Waveform
+                    AudioVisualizationStyle.Waveform,
+                    WaveformColorScheme.Melon,
+                    SpectrumColorScheme.Rose
                 );
             }
 
@@ -961,9 +965,6 @@ public class MediaController : BindableBase
             }
         }
 
-        if (_lastFrame is null)
-            throw new InvalidOperationException("Frame is unavailable");
-
         return _lastFrame;
     }
 
@@ -993,9 +994,6 @@ public class MediaController : BindableBase
                 Interlocked.Increment(ref _lastVizFrame->Refcount);
             }
         }
-
-        if (_lastVizFrame is null)
-            throw new InvalidOperationException("Visualization frame is unavailable");
 
         return _lastVizFrame;
     }
@@ -1272,7 +1270,9 @@ public class MediaController : BindableBase
                             ptr,
                             _eventBounds.Length,
                             _activeEvent.Index - 1,
-                            VisualizationStyle
+                            VisualizationStyle,
+                            _configuration.WaveformColorScheme,
+                            _configuration.SpectrumColorScheme
                         );
                     }
                     break;
@@ -1291,7 +1291,9 @@ public class MediaController : BindableBase
                             _activeEvent.End.TotalMilliseconds,
                             ptr,
                             _syllables.Length,
-                            VisualizationStyle
+                            VisualizationStyle,
+                            _configuration.WaveformColorScheme,
+                            _configuration.SpectrumColorScheme
                         );
                     }
                     break;
@@ -1335,20 +1337,41 @@ public class MediaController : BindableBase
     }
 
     /// <summary>
+    /// Request an updated frame when color scheme changes for live previewing
+    /// </summary>
+    private void OnConfigurationChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (!IsVideoLoaded || IsVideoPlaying)
+            return;
+
+        if (
+            args.PropertyName
+            is nameof(_configuration.WaveformColorScheme)
+                or nameof(_configuration.SpectrumColorScheme)
+        )
+        {
+            RequestFrame(CurrentFrame);
+        }
+    }
+
+    /// <summary>
     /// Controls playback
     /// </summary>
     /// <param name="provider">Source Provider to use</param>
     /// <param name="logger">Logger to use</param>
     /// <param name="persistence">Persistence</param>
+    /// <param name="configuration">Configuration</param>
     public MediaController(
         ISourceProvider provider,
         ILogger<MediaController> logger,
-        IPersistence persistence
+        IPersistence persistence,
+        IConfiguration configuration
     )
     {
         _provider = provider;
         _logger = logger;
         _persistence = persistence;
+        _configuration = configuration;
 
         _videoPlayback = new HighResolutionTimer();
         _audioPlayback = new HighResolutionTimer();
@@ -1357,6 +1380,7 @@ public class MediaController : BindableBase
 
         VisualizerScaleX = persistence.VisualizationScaleX;
         VisualizerScaleY = persistence.VisualizationScaleY;
+        VisualizationStyle = configuration.DefaultVisualizationStyle;
 
         _activeEvent = new Event(-1);
 
@@ -1364,7 +1388,16 @@ public class MediaController : BindableBase
         if (!IsEnabled)
         {
             _logger.LogWarning("Source provider initialization failed! Disabling media playback.");
+            return;
         }
+
+        _configuration.PropertyChanged += OnConfigurationChanged;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _configuration.PropertyChanged -= OnConfigurationChanged;
     }
 
     /// <summary>

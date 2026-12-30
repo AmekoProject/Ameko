@@ -434,5 +434,107 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("Config_Label_SnapEndLater_ToolTip", resourceCulture);
             }
         }
+        
+        public static string Config_Label_DefaultVisualizationStyle {
+            get {
+                return ResourceManager.GetString("Config_Label_DefaultVisualizationStyle", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_VizStyle_Waveform {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_VizStyle_Waveform", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_VizStyle_Spectrum {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_VizStyle_Spectrum", resourceCulture);
+            }
+        }
+        
+        public static string Config_Label_SpectrumColorScheme {
+            get {
+                return ResourceManager.GetString("Config_Label_SpectrumColorScheme", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_Rose {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_Rose", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_Glacier {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_Glacier", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_Aurora {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_Aurora", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_Rose_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_Rose_ToolTip", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_Glacier_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_Glacier_ToolTip", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Scs_Aurora_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Scs_Aurora_ToolTip", resourceCulture);
+            }
+        }
+        
+        public static string Config_Label_WaveformColorScheme {
+            get {
+                return ResourceManager.GetString("Config_Label_WaveformColorScheme", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Wcs_Melon {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Wcs_Melon", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Wcs_Melon_ToolTip {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Wcs_Melon_ToolTip", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Wcs_Sakura {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Wcs_Sakura", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Wcs_Sakura_ToolTIp {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Wcs_Sakura_ToolTIp", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Wcs_Yuzu {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Wcs_Yuzu", resourceCulture);
+            }
+        }
+        
+        public static string Config_RadioButton_Wcs_Yuzu_ToolTIp {
+            get {
+                return ResourceManager.GetString("Config_RadioButton_Wcs_Yuzu_ToolTIp", resourceCulture);
+            }
+        }
     }
 }

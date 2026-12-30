@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Holo.Configuration;
+using Holo.Media;
 
 namespace Holo.Models;
 
@@ -28,6 +29,11 @@ internal sealed class ConfigurationModel
     public decimal GridFontSize { get; init; } = 14m;
     public decimal ReferenceFontSize { get; init; } = 12m;
     public PropagateFields PropagateFields { get; init; } = PropagateFields.NonText;
+    public AudioVisualizationStyle DefaultVisualizationStyle { get; init; } =
+        AudioVisualizationStyle.Waveform;
+
+    public WaveformColorScheme WaveformColorScheme { get; init; } = WaveformColorScheme.Melon;
+    public SpectrumColorScheme SpectrumColorScheme { get; init; } = SpectrumColorScheme.Rose;
     public List<string> RepositoryUrls { get; init; } = [];
     public Dictionary<string, string> ScriptMenuOverrides { get; init; } = [];
 
