@@ -5,6 +5,7 @@ module mizuki;
 import std;
 import mizuki::keyframes;
 import mizuki::context;
+import mizuki::preview;
 import mizuki::ffms;
 import mizuki::log;
 
@@ -263,6 +264,41 @@ fn Bitmap* get_visualization_frame_syllables_view(
 		height,
 		params,
 	);
+}
+
+<*
+ Initialize a subtitle preview context
+ @param frame_width : `width of the preview frame`
+ @param frame_height : `height of the preview frame`
+ @return `pointer to the context`
+ @require frame_width > 0, frame_height > 0 : `frame must have a non-zero size`
+*>
+fn PreviewContext* create_preview_context(CInt frame_width, CInt frame_height) @export
+{
+	return context::create_preview_context(frame_width, frame_height);
+}
+
+<*
+ Destroy a subtitle preview context
+ @param ctx : `context to destroy`
+*>
+fn void destroy_preview_context(PreviewContext* ctx) @export
+{
+	context::destroy_preview_context(ctx);;
+}
+
+<*
+ Render subtitles on a transparent frame
+ @param [&in] ctx : `context`
+ @param data : `subtitle file content`
+ @param data_len : `length of data`
+ @param code_page : `data code page`
+ @return `preview bitmap`
+*>
+fn Bitmap* get_preview_frame(PreviewContext* ctx, ZString data, CInt data_len, ZString code_page) @export
+{
+	preview::fetch_frame(ctx, ctx.frame, data, data_len, code_page);
+	return ctx.frame;
 }
 
 <*

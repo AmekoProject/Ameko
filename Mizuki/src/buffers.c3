@@ -113,7 +113,7 @@ fn void free_visualization_buffers(GlobalContext* g_ctx)
 {
 	BuffersContext* ctx = &g_ctx.buffers;
 
-	foreach (buffer : ctx.viz_buffers) free_visualization_frame(buffer);
+	foreach (buffer : ctx.viz_buffers) free_bitmap(buffer);
 
 	ctx.viz_buffers.clear();
 	ctx.viz_buffers.free();
@@ -348,12 +348,12 @@ fn void invalidate_video_frame(FrameGroup* frame)
 }
 
 <*
- Allocate a visualization frame
+ Allocate a bitmap
  @param width : `width of the frame in pixels`
  @param height : `height of the frame in pixels`
  @return `pointer to the created frame`
 *>
-fn Bitmap* allocate_visualization_frame(int width, int height)
+fn Bitmap* allocate_bitmap(int width, int height)
 {
 	int pitch      = width * 4; // BGRA
 	sz total_bytes = (sz)(height * pitch);
@@ -376,13 +376,13 @@ fn Bitmap* allocate_visualization_frame(int width, int height)
 }
 
 <*
- Free a visualization buffer
- @param buffer : `buffer to free`
+ Free a bitmap
+ @param bmp : `bitmap to free`
 *>
-fn void free_visualization_frame(Bitmap* buffer)
+fn void free_bitmap(Bitmap* bmp)
 {
-	mem::free(buffer.data);
-	mem::free(buffer);
+	mem::free(bmp.data);
+	mem::free(bmp);
 }
 
 <*
@@ -399,7 +399,7 @@ fn Bitmap* get_or_create_visualization_frame(BuffersContext* ctx, int width, int
 	// If there's room to add a new buffer, do that
 	if (buffers.len() < MAX_VIZ_BUFFERS)
 	{
-		Bitmap* new_buffer = allocate_visualization_frame(width, height);
+		Bitmap* new_buffer = allocate_bitmap(width, height);
 		buffers.push_front(new_buffer);
 		return new_buffer;
 	}
@@ -424,16 +424,16 @@ fn Bitmap* get_or_create_visualization_frame(BuffersContext* ctx, int width, int
 
 		// Wrong size, remove and create a new one with the correct size
 		buffers.remove_at(idx);
-		free_visualization_frame(buffer);
+		free_bitmap(buffer);
 
-		buffer = allocate_visualization_frame(width, height);
+		buffer = allocate_bitmap(width, height);
 		buffers.push_front(buffer);
 		return buffer;
 	}
 
 	// No room and no free buffers - make a new one but this scenario is Not Good!!
 	log::warn("Visualization buffer pool exhausted and no free buffers!");
-	Bitmap* new_buffer = allocate_visualization_frame(width, height);
+	Bitmap* new_buffer = allocate_bitmap(width, height);
 	buffers.push_front(new_buffer);
 	return new_buffer;
 }
