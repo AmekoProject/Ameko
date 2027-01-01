@@ -10,6 +10,7 @@
   d:DesignHeight="700"
   xmlns:c="clr-namespace:Ameko.Views.Controls"
   xmlns:converters="clr-namespace:Ameko.Converters"
+  xmlns:holo="clr-namespace:Holo.Configuration;assembly=Holo"
   xmlns:i18n="clr-namespace:Ameko.I18N"
   xmlns:vm="clr-namespace:Ameko.ViewModels.Dialogs"
   x:Class="Ameko.Views.Dialogs.StyleEditorDialog"
@@ -25,6 +26,15 @@
     <converters:StyleAlignmentConverter x:Key="AlignmentConverter" />
     <converters:StyleBorderBoxConverter x:Key="BoxConverter" />
     <converters:HccBorderConverter x:Key="BorderConverter" />
+
+    <DrawingBrush x:Key="CheckerBrush" TileMode="Tile" DestinationRect="0,0,32,32">
+      <DrawingBrush.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#FFFFFF" Geometry="M0,0 H32 V32 H0 Z" />
+          <GeometryDrawing Brush="#000000" Geometry="M0,0 H16 V32 H32 V16 H0 Z" />
+        </DrawingGroup>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
   </Window.Resources>
   <Grid
     ColumnDefinitions="400, 400"
@@ -550,6 +560,34 @@
         </StackPanel>
         <StackPanel Grid.Column="1" Grid.Row="0" Spacing="2">
           <TextBlock Text="{x:Static i18n:StyleEditor.StyleEditor_Label_PreviewBackground}" />
+          <ComboBox
+            Name="BackgroundPicker"
+            Classes="Small"
+            Width="200"
+            SelectedValueBinding="{Binding DataContext, x:DataType=ComboBoxItem}"
+            SelectedValue="{Binding Persistence.StyleEditorPreviewBackground}"
+          >
+            <ComboBoxItem
+              Content="Checkers"
+              Tag="{StaticResource CheckerBrush}"
+              DataContext="{x:Static holo:PreviewBackgroundStyle.Checkers}"
+            />
+            <ComboBoxItem
+              Content="White"
+              Tag="{x:Static Brushes.White}"
+              DataContext="{x:Static holo:PreviewBackgroundStyle.White}"
+            />
+            <ComboBoxItem
+              Content="Black"
+              Tag="{x:Static Brushes.Black}"
+              DataContext="{x:Static holo:PreviewBackgroundStyle.Black}"
+            />
+            <ComboBoxItem
+              Content="Cyan"
+              Tag="{x:Static Brushes.Cyan}"
+              DataContext="{x:Static holo:PreviewBackgroundStyle.Cyan}"
+            />
+          </ComboBox>
         </StackPanel>
         <TextBlock
           Grid.Column="0"
@@ -568,7 +606,8 @@
           Grid.ColumnSpan="2"
           Height="164"
           Name="PreviewTarget"
-          Background="Cyan"
+          Background="{Binding #BackgroundPicker.((ComboBoxItem)SelectedItem).Tag,
+                               FallbackValue=0}"
           IsVisible="{Binding PreviewController.IsEnabled}"
         >
           <Image Source="{Binding PreviewImage}" Stretch="Uniform" />

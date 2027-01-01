@@ -95,6 +95,7 @@ file class MockPersistence : IPersistence
     private PersistentWindowState _windowState;
     private bool _scriptWarningAcknowledged;
     private string _styleEditorPreviewText = "9volt Ameko";
+    private PreviewBackgroundStyle _styleEditorPreviewBackground = PreviewBackgroundStyle.Cyan;
     public string LayoutName { get; set; } = "ThunderClan Camp";
     public bool UseColorRing { get; set; } = true;
 
@@ -154,6 +155,13 @@ file class MockPersistence : IPersistence
     {
         get => _styleEditorPreviewText;
         set => _styleEditorPreviewText = value;
+    }
+
+    /// <inheritdoc />
+    public PreviewBackgroundStyle StyleEditorPreviewBackground
+    {
+        get => _styleEditorPreviewBackground;
+        set => _styleEditorPreviewBackground = value;
     }
 
     /// <inheritdoc />

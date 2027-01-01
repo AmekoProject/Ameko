@@ -72,6 +72,11 @@ public interface IPersistence
     string StyleEditorPreviewText { get; set; }
 
     /// <summary>
+    /// Background used in the Style Editor preview panel
+    /// </summary>
+    PreviewBackgroundStyle StyleEditorPreviewBackground { get; set; }
+
+    /// <summary>
     /// Set the scale for a video resolution
     /// </summary>
     /// <param name="height">Height of the video in pixels</param>

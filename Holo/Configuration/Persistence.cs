@@ -41,6 +41,7 @@ public class Persistence : BindableBase, IPersistence
     private PersistentWindowState _windowState;
     private bool _scriptWarningAcknowledged;
     private string _styleEditorPreviewText;
+    private PreviewBackgroundStyle _styleEditorPreviewBackground;
     private readonly Dictionary<int, ScaleFactor> _scalesForRes;
     private readonly Dictionary<string, int> _audioTrackForVideo;
     private readonly List<Uri> _recentDocuments;
@@ -120,6 +121,13 @@ public class Persistence : BindableBase, IPersistence
     {
         get => _styleEditorPreviewText;
         set => SetProperty(ref _styleEditorPreviewText, value);
+    }
+
+    /// <inheritdoc />
+    public PreviewBackgroundStyle StyleEditorPreviewBackground
+    {
+        get => _styleEditorPreviewBackground;
+        set => SetProperty(ref _styleEditorPreviewBackground, value);
     }
 
     /// <inheritdoc />
@@ -213,6 +221,7 @@ public class Persistence : BindableBase, IPersistence
                 WindowState = WindowState,
                 ScriptWarningAcknowledged = _scriptWarningAcknowledged,
                 StyleEditorPreviewText = _styleEditorPreviewText,
+                StyleEditorPreviewBackground = _styleEditorPreviewBackground,
                 PlaygroundJs = StringEncoder.Base64Encode(_playgroundJs),
             };
 
@@ -305,6 +314,7 @@ public class Persistence : BindableBase, IPersistence
         _windowState = model.WindowState;
         _scriptWarningAcknowledged = model.ScriptWarningAcknowledged;
         _styleEditorPreviewText = model.StyleEditorPreviewText;
+        _styleEditorPreviewBackground = model.StyleEditorPreviewBackground;
         _scalesForRes = new Dictionary<int, ScaleFactor>(model.ScalesForRes);
         _audioTrackForVideo = new Dictionary<string, int>(model.AudioTrackForVideo);
         _recentDocuments = [.. model.RecentDocuments.Select(d => new Uri(d))];

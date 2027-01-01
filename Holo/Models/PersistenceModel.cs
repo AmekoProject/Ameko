@@ -18,6 +18,9 @@ internal sealed class PersistenceModel
     public bool ScriptWarningAcknowledged { get; init; }
     public string StyleEditorPreviewText { get; init; } =
         @"Welcome to Ameko!\Nお前はもう死んでいる。";
+
+    public PreviewBackgroundStyle StyleEditorPreviewBackground { get; init; } =
+        PreviewBackgroundStyle.Checkers;
     public Dictionary<int, ScaleFactor> ScalesForRes { get; init; } = [];
     public Dictionary<string, int> AudioTrackForVideo { get; init; } = [];
     public List<string> RecentDocuments { get; init; } = [];

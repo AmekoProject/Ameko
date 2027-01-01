@@ -24,10 +24,10 @@ public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
     private readonly StyleManager _styleManager;
     private string _styleName;
 
-    private readonly IPersistence _persistence;
     public ReactiveCommand<RxVoid, StyleEditorDialogClosedMessage> SaveCommand { get; }
     public Interaction<ColorDialogViewModel, Color?> ShowColorDialog { get; }
     public ICommand EditColorCommand { get; }
+    public IPersistence Persistence { get; }
 
     public Style Style { get; }
     public Document? Document { get; }
@@ -64,10 +64,10 @@ public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
     /// </summary>
     public string PreviewText
     {
-        get => _persistence.StyleEditorPreviewText;
+        get => Persistence.StyleEditorPreviewText;
         set
         {
-            _persistence.StyleEditorPreviewText = value;
+            Persistence.StyleEditorPreviewText = value;
             this.RaisePropertyChanged();
 
             if (PreviewController.IsEnabled)
@@ -162,7 +162,7 @@ public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
         _styleName = Style.Name;
         _backupStyle = Style.Clone();
         _styleManager = manager;
-        _persistence = persistence;
+        Persistence = persistence;
         Document = document;
         PreviewController = previewController;
 
