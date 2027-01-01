@@ -548,6 +548,9 @@
             Classes="Small"
           />
         </StackPanel>
+        <StackPanel Grid.Column="1" Grid.Row="0" Spacing="2">
+          <TextBlock Text="{x:Static i18n:StyleEditor.StyleEditor_Label_PreviewBackground}" />
+        </StackPanel>
         <TextBlock
           Grid.Column="0"
           Grid.Row="1"

@@ -199,9 +199,12 @@
         <value>Preview</value>
     </data>
     <data name="StyleEditor_Label_PreviewText" xml:space="preserve">
-        <value>Preview Text</value>
+        <value>Text</value>
     </data>
     <data name="StyleEditor_Label_PreviewUnavailable" xml:space="preserve">
         <value>Preview Unavailable</value>
+    </data>
+    <data name="StyleEditor_Label_PreviewBackground" xml:space="preserve">
+        <value>Background</value>
     </data>
 </root>

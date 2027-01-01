@@ -1,6 +1,7 @@
 ﻿// SPDX-License-Identifier: GPL-3.0-only
 
 using System;
+using System.ComponentModel;
 using System.Windows.Input;
 using Ameko.Messages;
 using Ameko.Utilities;
@@ -68,6 +69,9 @@ public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
         {
             _persistence.StyleEditorPreviewText = value;
             this.RaisePropertyChanged();
+
+            if (PreviewController.IsEnabled)
+                UpdatePreview();
         }
     }
 
@@ -180,6 +184,19 @@ public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
                 this.RaisePropertyChanged(nameof(ShadowColor));
             }
         );
+
+        Style.PropertyChanged += OnStyleOnPropertyChanged;
+        Style.Margins.PropertyChanged += OnStyleOnPropertyChanged;
+        Style.PrimaryColor.PropertyChanged += OnStyleOnPropertyChanged;
+        Style.SecondaryColor.PropertyChanged += OnStyleOnPropertyChanged;
+        Style.OutlineColor.PropertyChanged += OnStyleOnPropertyChanged;
+        Style.ShadowColor.PropertyChanged += OnStyleOnPropertyChanged;
+    }
+
+    private void OnStyleOnPropertyChanged(object? o, PropertyChangedEventArgs eventArgs)
+    {
+        if (PreviewController.IsEnabled && eventArgs.PropertyName != nameof(Style.Name))
+            UpdatePreview();
     }
 
     /// <inheritdoc />
@@ -187,5 +204,12 @@ public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
     {
         PreviewController.Dispose();
         PreviewImage?.Dispose();
+
+        Style.PropertyChanged -= OnStyleOnPropertyChanged;
+        Style.Margins.PropertyChanged -= OnStyleOnPropertyChanged;
+        Style.PrimaryColor.PropertyChanged -= OnStyleOnPropertyChanged;
+        Style.SecondaryColor.PropertyChanged -= OnStyleOnPropertyChanged;
+        Style.OutlineColor.PropertyChanged -= OnStyleOnPropertyChanged;
+        Style.ShadowColor.PropertyChanged -= OnStyleOnPropertyChanged;
     }
 }
