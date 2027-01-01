@@ -10,6 +10,7 @@ using Holo;
 using Holo.Configuration;
 using Holo.Configuration.Keybinds;
 using Holo.IO;
+using Holo.Media;
 using Holo.Media.Providers;
 using Holo.Providers;
 using Holo.Scripting;
@@ -109,6 +110,7 @@ public class AmekoServiceProvider
 
         // --- Media ---
         services.AddTransient<MediaController>();
+        services.AddTransient<PreviewController>();
         services.AddTransient<ISourceProvider, MizukiSourceProvider>();
 
         // --- Main Window ---

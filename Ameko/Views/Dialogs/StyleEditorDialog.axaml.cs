@@ -25,6 +25,25 @@ public partial class StyleEditorDialog : ReactiveWindow<StyleEditorDialogViewMod
     {
         InitializeComponent();
 
+        Closing += (_, e) =>
+        {
+            // Try to commit the style name,
+            // and cancel closing the window if the name is invalid
+            if (ViewModel?.CommitNameChange() is false && ViewModel?.IsNewStyle is false)
+                e.Cancel = true;
+        };
+
+        Opened += (_, _) =>
+        {
+            ViewModel?.PreviewController.StartSession(
+                (int)PreviewTarget.Bounds.Width,
+                (int)PreviewTarget.Bounds.Height
+            );
+            ViewModel?.UpdatePreview();
+        };
+
+        Closed += (_, _) => ViewModel?.Dispose();
+
         this.WhenActivated(disposables =>
         {
             if (ViewModel is null)
@@ -34,14 +53,6 @@ public partial class StyleEditorDialog : ReactiveWindow<StyleEditorDialogViewMod
             ViewModel
                 .ShowColorDialog.RegisterHandler(DoShowColorDialogAsync)
                 .DisposeWith(disposables);
-
-            Closing += (_, e) =>
-            {
-                // Try to commit the style name,
-                // and cancel closing the window if the name is invalid
-                if (!ViewModel.CommitNameChange() && !ViewModel.IsNewStyle)
-                    e.Cancel = true;
-            };
         });
     }
 }

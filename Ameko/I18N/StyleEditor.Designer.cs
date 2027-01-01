@@ -410,5 +410,11 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("StyleEditor_Label_PreviewText", resourceCulture);
             }
         }
+        
+        public static string StyleEditor_Label_PreviewUnavailable {
+            get {
+                return ResourceManager.GetString("StyleEditor_Label_PreviewUnavailable", resourceCulture);
+            }
+        }
     }
 }

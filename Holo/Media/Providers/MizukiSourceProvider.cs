@@ -82,6 +82,9 @@ public unsafe class MizukiSourceProvider(
     /// <inheritdoc />
     public int Initialize()
     {
+        if (IsInitialized)
+            return 0;
+
         if (!ValidateDependencies())
         {
             logger.LogWarning("One or more dependencies was not found. Cancelling initialization!");
@@ -385,7 +388,7 @@ public unsafe class MizukiSourceProvider(
     {
         if (_previewContext != null)
             return;
-        _previewContext = External.CreatePreviewContext();
+        _previewContext = External.CreatePreviewContext(width, height);
     }
 
     /// <inheritdoc />
@@ -599,7 +602,7 @@ internal static unsafe partial class External
     );
 
     [LibraryImport("mizuki", EntryPoint = "mizuki__create_preview_context")]
-    internal static unsafe partial PreviewContext* CreatePreviewContext();
+    internal static unsafe partial PreviewContext* CreatePreviewContext(int width, int height);
 
     [LibraryImport("mizuki", EntryPoint = "mizuki__destroy_preview_context")]
     internal static unsafe partial void DestroyPreviewContext(PreviewContext* previewContext);

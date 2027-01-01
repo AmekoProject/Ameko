@@ -28,7 +28,7 @@
   </Window.Resources>
   <Grid
     ColumnDefinitions="400, 400"
-    RowDefinitions="*, Auto"
+    RowDefinitions="*, Auto, Auto"
     Margin="5"
     ColumnSpacing="12"
     RowSpacing="12"
@@ -237,6 +237,8 @@
           </Button>
         </Grid>
       </HeaderedContentControl>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Grid.Row="0">
       <HeaderedContentControl Header="{x:Static i18n:StyleEditor.StyleEditor_Header_Positioning}">
         <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, *" ColumnSpacing="2">
           <!-- Margins -->
@@ -390,8 +392,6 @@
           </UniformGrid>
         </Grid>
       </HeaderedContentControl>
-    </StackPanel>
-    <StackPanel Grid.Column="1" Grid.Row="0">
       <HeaderedContentControl Header="{x:Static i18n:StyleEditor.StyleEditor_Header_Decoration}">
         <Grid ColumnDefinitions="Auto, *, Auto, *" RowDefinitions="Auto, Auto" RowSpacing="5">
           <Label
@@ -531,8 +531,15 @@
           />
         </Grid>
       </HeaderedContentControl>
-      <HeaderedContentControl Header="{x:Static i18n:StyleEditor.StyleEditor_Header_Preview}">
-        <StackPanel>
+    </StackPanel>
+    <HeaderedContentControl
+      Grid.Row="1"
+      Grid.Column="0"
+      Grid.ColumnSpan="2"
+      Header="{x:Static i18n:StyleEditor.StyleEditor_Header_Preview}"
+    >
+      <Grid ColumnDefinitions="* *" RowDefinitions="Auto, Auto" ColumnSpacing="12" RowSpacing="4">
+        <StackPanel Grid.Column="0" Grid.Row="0" Spacing="2">
           <TextBlock Text="{x:Static i18n:StyleEditor.StyleEditor_Label_PreviewText}" />
           <TextBox
             Text="{Binding PreviewText}"
@@ -541,10 +548,32 @@
             Classes="Small"
           />
         </StackPanel>
-      </HeaderedContentControl>
-    </StackPanel>
+        <TextBlock
+          Grid.Column="0"
+          Grid.Row="1"
+          Grid.ColumnSpan="2"
+          Height="128"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Foreground="Red"
+          Text="{x:Static i18n:StyleEditor.StyleEditor_Label_PreviewUnavailable}"
+          IsVisible="{Binding !PreviewController.IsEnabled}"
+        />
+        <Border
+          Grid.Column="0"
+          Grid.Row="1"
+          Grid.ColumnSpan="2"
+          Height="164"
+          Name="PreviewTarget"
+          Background="Cyan"
+          IsVisible="{Binding PreviewController.IsEnabled}"
+        >
+          <Image Source="{Binding PreviewImage}" Stretch="Uniform" />
+        </Border>
+      </Grid>
+    </HeaderedContentControl>
     <Button
-      Grid.Row="1"
+      Grid.Row="2"
       Grid.Column="1"
       HorizontalAlignment="Right"
       Margin="0 4 0 0"

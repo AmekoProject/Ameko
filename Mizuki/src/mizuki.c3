@@ -282,7 +282,7 @@ fn PreviewContext* create_preview_context(CInt frame_width, CInt frame_height) @
  Destroy a subtitle preview context
  @param ctx : `context to destroy`
 *>
-fn void deatroy_preview_context(PreviewContext* ctx) @export
+fn void destroy_preview_context(PreviewContext* ctx) @export
 {
 	context::destroy_preview_context(ctx);;
 }

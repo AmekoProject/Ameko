@@ -1,10 +1,15 @@
 ﻿// SPDX-License-Identifier: GPL-3.0-only
 
+using System;
 using System.Windows.Input;
 using Ameko.Messages;
 using Ameko.Utilities;
 using AssCS;
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Holo.Configuration;
+using Holo.Media;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -12,7 +17,7 @@ using Color = AssCS.Color;
 
 namespace Ameko.ViewModels.Dialogs;
 
-public class StyleEditorDialogViewModel : ViewModelBase
+public sealed class StyleEditorDialogViewModel : ViewModelBase, IDisposable
 {
     private readonly Style _backupStyle;
     private readonly StyleManager _styleManager;
@@ -25,6 +30,7 @@ public class StyleEditorDialogViewModel : ViewModelBase
 
     public Style Style { get; }
     public Document? Document { get; }
+    public PreviewController PreviewController { get; }
 
     public Color PrimaryColor => Style.PrimaryColor;
     public Color SecondaryColor => Style.SecondaryColor;
@@ -65,6 +71,12 @@ public class StyleEditorDialogViewModel : ViewModelBase
         }
     }
 
+    public WriteableBitmap? PreviewImage
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     /// <summary>
     /// Commit a style name change
     /// </summary>
@@ -89,33 +101,54 @@ public class StyleEditorDialogViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>
-    /// Initialize a style editor
-    /// </summary>
-    /// <param name="vmFactory">ViewModel factory</param>
-    /// <param name="persistence">Persistence</param>
-    /// <param name="style">Style being edited</param>
-    /// <param name="manager">Manager the <paramref name="style"/> belongs to</param>
-    public StyleEditorDialogViewModel(
-        IViewModelFactory vmFactory,
-        IPersistence persistence,
-        Style style,
-        StyleManager manager
-    )
-        // ReSharper disable once IntroduceOptionalParameters.Global
-        : this(vmFactory, persistence, style, manager, null) { }
+    public void UpdatePreview()
+    {
+        var bitmap = new WriteableBitmap(
+            new PixelSize(PreviewController.Width, PreviewController.Height),
+            new Vector(96, 96),
+            PixelFormat.Bgra8888,
+            AlphaFormat.Premul
+        );
+
+        bool rendered;
+        using (var fb = bitmap.Lock())
+            rendered = PreviewController.RenderPreview(Style, PreviewText, fb.Address, fb.RowBytes);
+
+        if (rendered)
+            PreviewImage = bitmap;
+    }
 
     /// <summary>
     /// Initialize a style editor
     /// </summary>
     /// <param name="vmFactory">ViewModel factory</param>
     /// <param name="persistence">Persistence</param>
+    /// <param name="previewController">Preview Controller</param>
+    /// <param name="style">Style being edited</param>
+    /// <param name="manager">Manager the <paramref name="style"/> belongs to</param>
+    public StyleEditorDialogViewModel(
+        IViewModelFactory vmFactory,
+        IPersistence persistence,
+        PreviewController previewController,
+        Style style,
+        StyleManager manager
+    )
+        // ReSharper disable once IntroduceOptionalParameters.Global
+        : this(vmFactory, persistence, previewController, style, manager, null) { }
+
+    /// <summary>
+    /// Initialize a style editor
+    /// </summary>
+    /// <param name="vmFactory">ViewModel factory</param>
+    /// <param name="persistence">Persistence</param>
+    /// <param name="previewController">Preview controller</param>
     /// <param name="style">Style being edited</param>
     /// <param name="manager">Manager the <paramref name="style"/> belongs to</param>
     /// <param name="document">Document the manager belongs to, if applicable</param>
     public StyleEditorDialogViewModel(
         IViewModelFactory vmFactory,
         IPersistence persistence,
+        PreviewController previewController,
         Style style,
         StyleManager manager,
         Document? document
@@ -127,6 +160,7 @@ public class StyleEditorDialogViewModel : ViewModelBase
         _styleManager = manager;
         _persistence = persistence;
         Document = document;
+        PreviewController = previewController;
 
         ShowColorDialog = new Interaction<ColorDialogViewModel, Color?>();
         SaveCommand = ReactiveCommand.Create(() =>
@@ -146,5 +180,12 @@ public class StyleEditorDialogViewModel : ViewModelBase
                 this.RaisePropertyChanged(nameof(ShadowColor));
             }
         );
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        PreviewController.Dispose();
+        PreviewImage?.Dispose();
     }
 }
