@@ -422,5 +422,35 @@ namespace Ameko.I18N {
                 return ResourceManager.GetString("StyleEditor_Label_PreviewBackground", resourceCulture);
             }
         }
+        
+        public static string StyleEditor_Color_White {
+            get {
+                return ResourceManager.GetString("StyleEditor_Color_White", resourceCulture);
+            }
+        }
+        
+        public static string StyleEditor_Color_Black {
+            get {
+                return ResourceManager.GetString("StyleEditor_Color_Black", resourceCulture);
+            }
+        }
+        
+        public static string StyleEditor_Color_Cyan {
+            get {
+                return ResourceManager.GetString("StyleEditor_Color_Cyan", resourceCulture);
+            }
+        }
+        
+        public static string StyleEditor_Color_Checkers {
+            get {
+                return ResourceManager.GetString("StyleEditor_Color_Checkers", resourceCulture);
+            }
+        }
+        
+        public static string StyleEditor_Color_Fuchsia {
+            get {
+                return ResourceManager.GetString("StyleEditor_Color_Fuchsia", resourceCulture);
+            }
+        }
     }
 }

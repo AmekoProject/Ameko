@@ -568,24 +568,29 @@
             SelectedValue="{Binding Persistence.StyleEditorPreviewBackground}"
           >
             <ComboBoxItem
-              Content="Checkers"
+              Content="{x:Static i18n:StyleEditor.StyleEditor_Color_Checkers}"
               Tag="{StaticResource CheckerBrush}"
               DataContext="{x:Static holo:PreviewBackgroundStyle.Checkers}"
             />
             <ComboBoxItem
-              Content="White"
+              Content="{x:Static i18n:StyleEditor.StyleEditor_Color_White}"
               Tag="{x:Static Brushes.White}"
               DataContext="{x:Static holo:PreviewBackgroundStyle.White}"
             />
             <ComboBoxItem
-              Content="Black"
+              Content="{x:Static i18n:StyleEditor.StyleEditor_Color_Black}"
               Tag="{x:Static Brushes.Black}"
               DataContext="{x:Static holo:PreviewBackgroundStyle.Black}"
             />
             <ComboBoxItem
-              Content="Cyan"
+              Content="{x:Static i18n:StyleEditor.StyleEditor_Color_Cyan}"
               Tag="{x:Static Brushes.Cyan}"
               DataContext="{x:Static holo:PreviewBackgroundStyle.Cyan}"
+            />
+            <ComboBoxItem
+              Content="{x:Static i18n:StyleEditor.StyleEditor_Color_Fuchsia}"
+              Tag="{x:Static Brushes.Fuchsia}"
+              DataContext="{x:Static holo:PreviewBackgroundStyle.Fuchsia}"
             />
           </ComboBox>
         </StackPanel>

@@ -207,4 +207,19 @@
     <data name="StyleEditor_Label_PreviewBackground" xml:space="preserve">
         <value>Background</value>
     </data>
+    <data name="StyleEditor_Color_White" xml:space="preserve">
+        <value>White</value>
+    </data>
+    <data name="StyleEditor_Color_Black" xml:space="preserve">
+        <value>Black</value>
+    </data>
+    <data name="StyleEditor_Color_Cyan" xml:space="preserve">
+        <value>Cyan</value>
+    </data>
+    <data name="StyleEditor_Color_Checkers" xml:space="preserve">
+        <value>Checkers</value>
+    </data>
+    <data name="StyleEditor_Color_Fuchsia" xml:space="preserve">
+        <value>Fuchsia</value>
+    </data>
 </root>

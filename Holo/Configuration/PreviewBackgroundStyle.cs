@@ -18,4 +18,7 @@ public enum PreviewBackgroundStyle
 
     /// <summary>Solid cyan</summary>
     Cyan = 3,
+
+    /// <summary>Solid Fuchsia</summary>
+    Fuchsia = 4,
 }
