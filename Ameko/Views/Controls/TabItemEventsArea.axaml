@@ -99,13 +99,22 @@
 												  Converter={StaticResource TextLengthConverter}}"
         IsVisible="{Binding Workspace.DisplayEffectsColumn}"
       />
-      <DataGridTextColumn
+      <DataGridTemplateColumn
         Header="{x:Static i18n:Resources.EventsGrid_Header_Content}"
         Width="*"
-        Binding="{Binding Text,
-												  Mode=OneWay,
-												  Converter={StaticResource EventTextLengthConverter}}"
-      />
+      >
+        <DataGridTemplateColumn.CellTemplate>
+          <DataTemplate>
+            <TextBlock
+              Text="{Binding Text,
+                             Mode=OneWay,
+                             Converter={StaticResource EventTextLengthConverter}}"
+              TextWrapping="NoWrap"
+              TextTrimming="CharacterEllipsis"
+            />
+          </DataTemplate>
+        </DataGridTemplateColumn.CellTemplate>
+      </DataGridTemplateColumn>
     </DataGrid.Columns>
     <DataGrid.ContextMenu>
       <ContextMenu>
