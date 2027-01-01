@@ -19,7 +19,7 @@
 >
   <UserControl.Resources>
     <converters:GridPaddingConverter x:Key="PaddingConverter" />
-    <converters:EventTextLengthConverter x:Key="EventTextLengthConverter" />
+    <converters:EventTextDisplayConverter x:Key="EventTextDisplayConverter" />
     <converters:TextLengthConverter x:Key="TextLengthConverter" />
   </UserControl.Resources>
   <DataGrid
@@ -108,7 +108,7 @@
             <TextBlock
               Text="{Binding Text,
                              Mode=OneWay,
-                             Converter={StaticResource EventTextLengthConverter}}"
+                             Converter={StaticResource EventTextDisplayConverter}}"
               TextWrapping="NoWrap"
               TextTrimming="CharacterEllipsis"
             />
