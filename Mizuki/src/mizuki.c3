@@ -290,14 +290,15 @@ fn void deatroy_preview_context(PreviewContext* ctx) @export
 <*
  Render subtitles on a transparent frame
  @param [&in] ctx : `context`
- @param out : `destination frame`
  @param data : `subtitle file content`
  @param data_len : `length of data`
  @param code_page : `data code page`
+ @return `preview bitmap`
 *>
-fn void get_preview_frame(PreviewContext* ctx, Bitmap* out, ZString data, CInt data_len, ZString code_page) @export
+fn Bitmap* get_preview_frame(PreviewContext* ctx, ZString data, CInt data_len, ZString code_page) @export
 {
-	return preview::fetch_frame(ctx, out, data, data_len, code_page);
+	preview::fetch_frame(ctx, ctx.frame, data, data_len, code_page);
+	return ctx.frame;
 }
 
 <*

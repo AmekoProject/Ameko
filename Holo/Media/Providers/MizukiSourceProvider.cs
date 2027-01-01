@@ -25,6 +25,7 @@ public unsafe class MizukiSourceProvider(
 
     private static readonly ILogger MizukiLogger = StaticLoggerFactory.GetLogger("Mizuki");
     private GlobalContext* _context = null;
+    private PreviewContext* _previewContext = null;
     private GCHandle? _progressHandle;
 
     /// <summary>
@@ -380,6 +381,32 @@ public unsafe class MizukiSourceProvider(
     }
 
     /// <inheritdoc />
+    public void StartPreviewSession(int width, int height)
+    {
+        if (_previewContext != null)
+            return;
+        _previewContext = External.CreatePreviewContext();
+    }
+
+    /// <inheritdoc />
+    public void EndPreviewSession()
+    {
+        if (_previewContext == null)
+            return;
+        External.DestroyPreviewContext(_previewContext);
+        _previewContext = null;
+    }
+
+    /// <inheritdoc />
+    public Bitmap* GetPreviewFrame(string data, string? codePage)
+    {
+        if (_previewContext == null)
+            return null;
+        var length = Encoding.UTF8.GetByteCount(data);
+        return External.GetPreviewFrame(_previewContext, data, length, codePage);
+    }
+
+    /// <inheritdoc />
     public void CleanCache(uint days)
     {
         // Delete all indexes that haven't been accessed in 8 days
@@ -571,6 +598,24 @@ internal static unsafe partial class External
         in VisualizationSyllablesViewParams viewParams
     );
 
+    [LibraryImport("mizuki", EntryPoint = "mizuki__create_preview_context")]
+    internal static unsafe partial PreviewContext* CreatePreviewContext();
+
+    [LibraryImport("mizuki", EntryPoint = "mizuki__destroy_preview_context")]
+    internal static unsafe partial void DestroyPreviewContext(PreviewContext* previewContext);
+
+    [LibraryImport(
+        "mizuki",
+        EntryPoint = "mizuki__get_preview_frame",
+        StringMarshalling = StringMarshalling.Utf8
+    )]
+    internal static unsafe partial Bitmap* GetPreviewFrame(
+        PreviewContext* context,
+        string data,
+        int dataLen,
+        string? codePage
+    );
+
     [LibraryImport("mizuki", EntryPoint = "mizuki__get_frame_count")]
     internal static partial int GetFrameCount(GlobalContext* context);
 
@@ -638,6 +683,11 @@ internal static unsafe partial class External
 internal struct GlobalContext;
 
 /// <summary>
+/// Context for subtitle preview purposes
+/// </summary>
+internal struct PreviewContext;
+
+/// <summary>
 /// An unmanaged array
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -683,9 +733,9 @@ internal static class UnmanagedArrayExtensions
             var managed = new TrackInfo[array.Length];
             var size = Marshal.SizeOf<TrackInfo>();
 
-            for (var i = 0; i < (int)array.Length; i++)
+            for (var i = 0; i < array.Length; i++)
             {
-                var ptr = array.Pointer + (i * size);
+                var ptr = array.Pointer + i * size;
                 managed[i] = Marshal.PtrToStructure<TrackInfo>(ptr);
             }
             return managed;
@@ -700,9 +750,9 @@ internal static class UnmanagedArrayExtensions
             var managed = new ProfilePoint[array.Length];
             var size = Marshal.SizeOf<ProfilePoint>();
 
-            for (var i = 0; i < (int)array.Length; i++)
+            for (var i = 0; i < array.Length; i++)
             {
-                var ptr = array.Pointer + (i * size);
+                var ptr = array.Pointer + i * size;
                 managed[i] = Marshal.PtrToStructure<ProfilePoint>(ptr);
             }
             return managed;

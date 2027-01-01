@@ -258,6 +258,26 @@ public interface ISourceProvider
     void SetMaximumTextureSize(int size);
 
     /// <summary>
+    /// Start a preview session. Does nothing if a session is already started.
+    /// </summary>
+    /// <param name="width">Width of the preview display</param>
+    /// <param name="height">Height of the preview display</param>
+    void StartPreviewSession(int width, int height);
+
+    /// <summary>
+    /// End the preview session. Does nothing if no session is in progress.
+    /// </summary>
+    void EndPreviewSession();
+
+    /// <summary>
+    /// Render a preview frame
+    /// </summary>
+    /// <param name="data">Subtitle data</param>
+    /// <param name="codePage">Subtitle code page</param>
+    /// <returns>Output bitmap, or <see langword="null"/> if session was not in progress</returns>
+    unsafe Bitmap* GetPreviewFrame(string data, string? codePage);
+
+    /// <summary>
     /// Clear the cache
     /// </summary>
     /// <param name="days">Expiration time</param>

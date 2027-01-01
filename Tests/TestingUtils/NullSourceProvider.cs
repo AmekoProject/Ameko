@@ -203,5 +203,17 @@ public unsafe class NullSourceProvider : ISourceProvider
     public void SetMaximumTextureSize(int size) { }
 
     /// <inheritdoc />
+    public void StartPreviewSession(int width, int height) { }
+
+    /// <inheritdoc />
+    public void EndPreviewSession() { }
+
+    /// <inheritdoc />
+    public Bitmap* GetPreviewFrame(string data, string? codePage)
+    {
+        return null;
+    }
+
+    /// <inheritdoc />
     public void CleanCache(uint days) { }
 }
