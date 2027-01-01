@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.Globalization;
+using System.Linq;
 using AssCS;
 using Avalonia.Data.Converters;
 using Avalonia.Media.Immutable;
@@ -51,10 +51,6 @@ public class GridBackgroundColorConverter(IConfiguration configuration) : IMulti
         configuration.Colors.CollisionInFrame
     );
 
-    private IReadOnlyList<Event>? _selectionSource;
-    private HashSet<Event>? _selectionSet;
-    private INotifyCollectionChanged? _observedSelection;
-
     public object Convert(
         IList<object?> values,
         Type targetType,
@@ -68,7 +64,7 @@ public class GridBackgroundColorConverter(IConfiguration configuration) : IMulti
         var isComment = values[IsCommentIndex] is true;
         var isSelected =
             values[SelectedEventsIndex] is IReadOnlyList<Event> selection
-            && IsSelected(selection, @event);
+            && selection.Contains(@event);
 
         // Selection and comment state take priority over timing-based states
         switch (isSelected, isComment)
@@ -106,31 +102,6 @@ public class GridBackgroundColorConverter(IConfiguration configuration) : IMulti
             _ => DefaultBrush,
         };
     }
-
-    private bool IsSelected(IReadOnlyList<Event> selection, Event @event)
-    {
-        if (!ReferenceEquals(_selectionSource, selection))
-        {
-            if (_observedSelection is not null)
-                _observedSelection.CollectionChanged -= OnSelectionChanged;
-
-            _selectionSource = selection;
-            _selectionSet = new HashSet<Event>(selection);
-            _observedSelection = selection as INotifyCollectionChanged;
-
-            if (_observedSelection is not null)
-                _observedSelection.CollectionChanged += OnSelectionChanged;
-        }
-        else if (_selectionSet is null)
-        {
-            _selectionSet = new HashSet<Event>(selection);
-        }
-
-        return _selectionSet.Contains(@event);
-    }
-
-    private void OnSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
-        _selectionSet = null;
 
     private static ImmutableSolidColorBrush CreateBrush(HoloColor color) =>
         new(Avalonia.Media.Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
