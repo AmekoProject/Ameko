@@ -18,14 +18,12 @@ public static class StringExtensions
         /// <param name="oldValues">Values to be replaced</param>
         /// <param name="newValue">Value to replace with</param>
         /// <returns>String with <paramref name="oldValues"/> replaced with <paramref name="newValue"/></returns>
-        public string ReplaceMany(string[] oldValues, string newValue)
+        public string ReplaceMany(ReadOnlySpan<string> oldValues, string newValue)
         {
-            return oldValues.Length == 0
-                ? str
-                : oldValues.Aggregate(
-                    str,
-                    (current, oldValue) => current.Replace(oldValue, newValue)
-                );
+            var result = str;
+            foreach (var oldValue in oldValues)
+                result = result.Replace(oldValue, newValue);
+            return result;
         }
 
         /// <summary>
